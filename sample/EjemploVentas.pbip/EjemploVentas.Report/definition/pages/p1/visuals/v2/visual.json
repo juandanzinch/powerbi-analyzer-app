@@ -1,0 +1,11 @@
+{
+  "name": "v2",
+  "position": {"x": 320, "y": 0, "width": 600, "height": 400},
+  "visual": {
+    "visualType": "barChart",
+    "query": {"queryState": {"Values": {"projections": [
+      {"field": {"Column": {"Expression": {"SourceRef": {"Entity": "Cliente"}}, "Property": "Nombre"}}, "queryRef": "Cliente.Nombre"},
+      {"field": {"Measure": {"Expression": {"SourceRef": {"Entity": "Ventas"}}, "Property": "Ticket medio"}}, "queryRef": "Ventas.Ticket medio"}
+    ]}}}
+  }
+}

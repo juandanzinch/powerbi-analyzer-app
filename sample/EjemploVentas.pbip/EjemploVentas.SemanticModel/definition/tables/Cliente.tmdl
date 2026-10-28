@@ -1,0 +1,17 @@
+table Cliente
+
+	column ClaveCliente
+		dataType: int64
+		sourceColumn: ClaveCliente
+
+	column Nombre
+		dataType: string
+		sourceColumn: Nombre
+
+	column Region
+		dataType: string
+		sourceColumn: Region
+
+	partition Cliente = m
+		mode: import
+		source = Sql.Database("sql-ventas", "comercial"){[Schema="dbo",Item="Cliente"]}[Data]

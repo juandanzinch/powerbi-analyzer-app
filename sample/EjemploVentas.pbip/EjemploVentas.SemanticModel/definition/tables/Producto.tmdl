@@ -1,0 +1,17 @@
+table Producto
+
+	column CodigoProducto
+		dataType: string
+		sourceColumn: CodigoProducto
+
+	column Color
+		dataType: string
+		sourceColumn: Color
+
+	column Categoria
+		dataType: string
+		sourceColumn: Categoria
+
+	partition Producto = m
+		mode: import
+		source = Sql.Database("sql-ventas", "comercial"){[Schema="dbo",Item="Producto"]}[Data]

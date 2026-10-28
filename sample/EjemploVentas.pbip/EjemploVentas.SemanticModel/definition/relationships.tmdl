@@ -1,0 +1,8 @@
+relationship r_ventas_cliente
+	fromColumn: Ventas.ClaveCliente
+	toColumn: Cliente.ClaveCliente
+
+relationship r_ventas_producto
+	crossFilteringBehavior: bothDirections
+	fromColumn: Ventas.CodigoProducto
+	toColumn: Producto.CodigoProducto

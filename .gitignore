@@ -1,0 +1,16 @@
+.databricks
+
+# Python bytecode / cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+
+# Generated analysis output (CLI default output dir)
+reports/
+
+# Local sample projects (not deployed to the Databricks App)
+examples/

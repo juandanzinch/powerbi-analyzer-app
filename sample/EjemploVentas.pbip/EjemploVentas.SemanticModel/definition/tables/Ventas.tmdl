@@ -1,0 +1,40 @@
+table Ventas
+
+	measure 'Ventas totales' = SUM(Ventas[Importe])
+		formatString: #,0.00
+
+	measure 'Ventas grandes' = CALCULATE([Ventas totales], FILTER(Ventas, Ventas[Importe] > 1000))
+
+	measure 'Ticket medio' = [Ventas totales] / COUNTROWS(Ventas)
+
+	measure 'Medida antigua' = SUM(Ventas[Importe])
+
+	column Importe
+		dataType: double
+		sourceColumn: Importe
+
+	column ClaveCliente
+		dataType: int64
+		sourceColumn: ClaveCliente
+
+	column CodigoProducto
+		dataType: string
+		sourceColumn: CodigoProducto
+
+	column Comentario
+		dataType: string
+		sourceColumn: Comentario
+
+	column FechaVenta
+		dataType: dateTime
+		sourceColumn: FechaVenta
+
+	partition Ventas = m
+		mode: import
+		source =
+				let
+				    Origen = Sql.Database("sql-ventas", "comercial"),
+				    T = Origen{[Schema="dbo",Item="Ventas"]}[Data],
+				    B = Table.Buffer(T)
+				in
+				    B

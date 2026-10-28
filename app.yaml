@@ -1,0 +1,28 @@
+command:
+  - streamlit
+  - run
+  - app.py
+  - --server.port
+  - "8000"
+  - --server.address
+  - "0.0.0.0"
+  - --server.maxUploadSize
+  - "4000"
+  - --server.enableXsrfProtection
+  - "false"
+
+# AI enrichment: set FM_ENDPOINT_NAME to enable AI-assisted table
+# classification.  Leave empty for deterministic heuristic only.
+#
+# Model routing (comma-separated):
+#   Single model  →  used for all batches
+#   Two models    →  first = precision (≤ 5 tables)
+#                     second = throughput (> 5 tables)
+#   Fallback      →  if selected model fails, tries the next one
+#
+# Examples:
+#   "databricks-claude-sonnet-5-5"                                (single)
+#   "databricks-claude-sonnet-5-5,databricks-meta-llama-3-3-70b-instruct"  (balanced)
+env:
+  - name: FM_ENDPOINT_NAME
+    value: "databricks-claude-sonnet-5-5,databricks-claude-haiku-4-5"

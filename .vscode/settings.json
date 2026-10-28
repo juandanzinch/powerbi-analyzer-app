@@ -1,0 +1,26 @@
+{
+    "jupyter.interactiveWindow.cellMarker.codeRegex": "^# COMMAND ----------|^# Databricks notebook source|^(#\\s*%%|#\\s*\\<codecell\\>|#\\s*In\\[\\d*?\\]|#\\s*In\\[ \\])",
+    "jupyter.interactiveWindow.cellMarker.default": "# COMMAND ----------",
+    "sqltools.connections": [
+        {
+            "connectionMethod": "Hostname and Token",
+            "catalog": "reporting",
+            "previewLimit": 50,
+            "driver": "Databricks",
+            "host": "adb-3649212940647683.3.azuredatabricks.net",
+            "path": "/sql/1.0/warehouses/56331f81eb9c80ef",
+            "schema": "sap.bpc_reporting",
+            "name": "SAP BPC Prod Tables"
+        },
+        {
+            "connectionMethod": "Hostname and Token",
+            "catalog": "reporting_dev",
+            "previewLimit": 50,
+            "driver": "Databricks",
+            "name": "SP BPC Dev Tables",
+            "schema": "sap_bpc_reporting_temp",
+            "host": "adb-3649212940647683.3.azuredatabricks.net",
+            "path": "/sql/1.0/warehouses/56331f81eb9c80ef"
+        }
+    ]
+}
