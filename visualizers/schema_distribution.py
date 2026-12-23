@@ -7,8 +7,6 @@ Three aligned panels per table type: number of tables, share of columns
 typing is).
 """
 
-import json
-from pathlib import Path
 from statistics import median
 from typing import Any, Dict, List, Optional
 
@@ -19,17 +17,10 @@ from . import style
 import matplotlib.pyplot as plt  # noqa: E402  (backend set by style)
 
 
-def _load(path: Optional[str], default):
-    if path and Path(path).exists():
-        with open(path, "r", encoding="utf-8") as f:
-            return json.load(f)
-    return default
-
-
 class SchemaDistributionBuilder:
     def __init__(self, classifications_json: str, tables_json: Optional[str] = None):
-        self.classifications: Dict[str, Any] = _load(classifications_json, {})
-        self.tables: List[Dict[str, Any]] = _load(tables_json, [])
+        self.classifications: Dict[str, Any] = style.load_json(classifications_json, {})
+        self.tables: List[Dict[str, Any]] = style.load_json(tables_json, [])
 
     def _rows(self) -> List[Dict[str, Any]]:
         """One row per table: type, confidence, columns."""

@@ -25,7 +25,7 @@ from __future__ import annotations
 import json
 from collections import Counter, defaultdict
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import networkx as nx
 
@@ -357,47 +357,6 @@ class LineageBuilder:
             "limitations": LIMITATIONS,
         }
 
-
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# Helpers for consumers of lineage.json (app, docs)
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-def lineage_graph(lineage: Dict[str, Any]) -> nx.DiGraph:
-    g = nx.DiGraph()
-    for n in lineage.get("nodes", []):
-        g.add_node(n["id"], **{k: v for k, v in n.items() if k != "id"})
-    for e in lineage.get("edges", []):
-        g.add_edge(e["source"], e["target"], **{k: v for k, v in e.items() if k not in ("source", "target")})
-    return g
-
-
-def trace(g: nx.DiGraph, node: str, direction: str = "both",
-          types: Optional[Iterable[str]] = None) -> nx.DiGraph:
-    """Subgraph with ``node`` and everything upstream and/or downstream of it, optionally limited to node types."""
-    keep: Set[str] = {node}
-    if direction in ("up", "both"):
-        keep |= nx.ancestors(g, node)
-    if direction in ("down", "both"):
-        keep |= nx.descendants(g, node)
-    if types is not None:
-        allowed = set(types)
-        keep = {n for n in keep if n == node or g.nodes[n].get("type") in allowed}
-        sub = nx.DiGraph()
-        sub.add_nodes_from((n, g.nodes[n]) for n in keep)
-        for u in keep:
-            # walk until the first kept node on every branch (skipped node types are collapsed)
-            stack, seen = list(g.successors(u)), set()
-            while stack:
-                v = stack.pop()
-                if v in seen:
-                    continue
-                seen.add(v)
-                if v in keep:
-                    sub.add_edge(u, v)
-                elif v in g:
-                    stack.extend(g.successors(v))
-        return sub
-    return g.subgraph(keep).copy()
 
 
 def parse_lineage(datasources: Dict[str, Any], power_query: Dict[str, Any], storage: Dict[str, Any],

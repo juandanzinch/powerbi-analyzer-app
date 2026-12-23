@@ -177,15 +177,4 @@ class GovernanceDimension(BaseDimension):
         
         return self._make_dimension_score()
     
-    def _make_dimension_score(self) -> DimensionScore:
-        """Create DimensionScore object."""
-        return DimensionScore(
-            name="GOVERNANCE",
-            score=max(0, min(100, self.score)),
-            weight=self.weight,
-            weighted=round(self.score * self.weight, 2),
-            issues=self.issues,
-            bonuses_applied=self.bonuses_applied,
-            penalties_applied=self.penalties_applied,
-            breakdown=self.breakdown
-        )
+    DIMENSION_NAME = "GOVERNANCE"

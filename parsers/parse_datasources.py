@@ -28,6 +28,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 from urllib.parse import unquote, urlparse
 
+from parsers.tmdl_reader import read_tmdl_text, relative_path
+
 
 DATABRICKS_RE = re.compile(r"\b(Databricks(?:MultiCloud)?\.(?:Catalogs|Query|Contents))\s*\(")
 
@@ -475,9 +477,7 @@ class DataSourceParser:
     @staticmethod
     def _safe_read(file_path: Path) -> str:
         try:
-            return file_path.read_text(encoding="utf-8-sig")
-        except UnicodeDecodeError:
-            return file_path.read_text(encoding="utf-8", errors="ignore")
+            return read_tmdl_text(file_path)
         except Exception:
             return ""
 
@@ -665,7 +665,7 @@ class DataSourceParser:
                 "partition": obj.get("partition"),
                 "mode": obj.get("mode"),
                 "query_group": obj.get("query_group"),
-                "source_file": self._relative_path(obj["path"]),
+                "source_file": relative_path(obj["path"], self.tmdl_dir),
                 "type": raw["type"],
                 "category": raw["category"],
                 "connector": raw["connector"],
@@ -1036,12 +1036,6 @@ class DataSourceParser:
     @staticmethod
     def _clean_text(text: str) -> str:
         return re.sub(r"\s+", " ", text or "").strip()
-
-    def _relative_path(self, file_path: Path) -> str:
-        try:
-            return str(file_path.relative_to(self.tmdl_dir))
-        except ValueError:
-            return str(file_path)
 
 
 def parse_datasources(tmdl_dir: str, output_file: str = None) -> Dict[str, Any]:

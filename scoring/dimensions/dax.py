@@ -99,14 +99,4 @@ class DAXQualityDimension(BaseDimension):
                 depth = max(0, depth - 1)
         return best
 
-    def _make_dimension_score(self) -> DimensionScore:
-        return DimensionScore(
-            name="DAX",
-            score=max(0, min(100, self.score)),
-            weight=self.weight,
-            weighted=round(self.score * self.weight, 2),
-            issues=self.issues,
-            bonuses_applied=self.bonuses_applied,
-            penalties_applied=self.penalties_applied,
-            breakdown=self.breakdown,
-        )
+    DIMENSION_NAME = "DAX"

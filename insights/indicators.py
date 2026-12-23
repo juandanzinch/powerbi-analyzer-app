@@ -11,7 +11,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
-_AUTO_DATE_PREFIXES = ("LocalDateTable_", "DateTableTemplate_")
+from parsers.parse_tables import is_auto_date_table
+
 # tablas que no necesitan relaciones: medidas, parámetros, grupos de cálculo...
 _NO_RELATIONSHIP_KINDS = {"CALCULATION", "CALCULATION_GROUP", "FIELD_PARAMETER", "PARAMETER", "AUTO_DATE"}
 
@@ -19,7 +20,7 @@ GREEN, AMBER, RED = "green", "amber", "red"
 
 
 def _auto(table: str) -> bool:
-    return str(table or "").startswith(_AUTO_DATE_PREFIXES)
+    return is_auto_date_table(str(table or ""))
 
 
 def light_for_pct(pct: float) -> str:
@@ -91,7 +92,3 @@ def build_indicators(result: Dict[str, Any]) -> List[dict]:
                         "Campos de visuales, filtros y marcadores que apuntan a algo que existe en el modelo."))
 
     return [i for i in out if i]
-
-
-def indicator(indicators: List[dict], key: str) -> Optional[dict]:
-    return next((i for i in indicators if i["key"] == key), None)

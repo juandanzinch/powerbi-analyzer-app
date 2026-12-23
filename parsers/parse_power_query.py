@@ -33,6 +33,7 @@ from parsers.parse_datasources import (
     _strip_m_comments,
     _unique,
 )
+from parsers.tmdl_reader import relative_path
 
 FUNC_CALL_RE = re.compile(r"\b([A-Z][A-Za-z0-9]*(?:\.[A-Z][A-Za-z0-9]*)+)\s*\(")
 CALL_RE = re.compile(r'(#"(?:[^"]|"")*"|[A-Za-z_][\w.]*)\s*\(')
@@ -271,7 +272,7 @@ class PowerQueryAnalyzer:
             "loaded": role == "loaded",
             "query_group": obj.get("query_group"),
             "result_type": obj.get("result_type"),
-            "source_file": self.parser._relative_path(obj["path"]),
+            "source_file": relative_path(obj["path"], self.parser.tmdl_dir),
             "line": obj.get("line"),
             "source_types": _unique([d["type"] for d in own]),
             "steps": [],

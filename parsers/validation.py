@@ -18,7 +18,6 @@ from typing import Any, Dict, List
 # ── Severity constants ──────────────────────────────────────────────
 SEV_CRITICAL = "CRITICAL"  # Data is almost certainly wrong
 SEV_WARNING  = "WARNING"   # Data may be incomplete
-SEV_INFO     = "INFO"      # Non-blocking observation
 
 
 @dataclass

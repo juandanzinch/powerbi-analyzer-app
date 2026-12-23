@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 SLICER_TYPES = {"slicer", "advancedSlicerVisual", "listSlicer", "textSlicer", "buttonSlicer"}
 
@@ -265,6 +265,3 @@ class ReportReferenceExtractor:
         }
 
 
-def iter_usage(consumers: Iterable[dict]):
-    """Consumers that represent actual data usage (excludes format selectors)."""
-    return (c for c in consumers if c["consumer_type"] not in NON_USAGE_CONSUMERS)

@@ -15,7 +15,6 @@ Produces: TECHNICAL_DOCUMENTATION.md (executive summary)
 - Unused tables and columns analysis
 """
 
-from pathlib import Path
 from typing import Any
 
 from .base_documentation_generator import BaseDocumentationGenerator
@@ -23,9 +22,6 @@ from .base_documentation_generator import BaseDocumentationGenerator
 
 class TechnicalDocumentationGenerator(BaseDocumentationGenerator):
     """Generates executive-level TECHNICAL_DOCUMENTATION.md."""
-
-    def __init__(self, output_dir: Path, pbip_name: str):
-        super().__init__(output_dir, pbip_name)
 
     def generate(self) -> str:
         """

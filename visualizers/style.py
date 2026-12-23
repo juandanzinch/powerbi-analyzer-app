@@ -1,12 +1,16 @@
 """Shared visual identity for all static charts (palette, typography, export)."""
 
+import json
 from pathlib import Path
+from typing import Optional
 
 import matplotlib
 
 matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt  # noqa: E402
+
+from parsers.parse_tables import AUTO_DATE_PREFIXES, is_auto_date_table  # noqa: E402,F401
 
 INK = "#1f2937"
 MUTED = "#6b7280"
@@ -41,13 +45,6 @@ DATA_TYPES = {
     "boolean": ("True/false", "#7c3aed"),
     "binary": ("Binary", "#e11d48"),
 }
-
-AUTO_DATE_PREFIXES = ("LocalDateTable_", "DateTableTemplate_")
-
-
-def is_auto_date_table(name: str) -> bool:
-    return name.startswith(AUTO_DATE_PREFIXES)
-
 
 def short_table_name(name: str, limit: int = 28) -> str:
     """Compact label; auto date tables keep only the first GUID block."""
@@ -96,3 +93,11 @@ def save(fig, output_file: str) -> str:
     fig.savefig(path, dpi=160, bbox_inches="tight")
     plt.close(fig)
     return str(path)
+
+
+def load_json(path: Optional[str], default):
+    """Read a JSON file, or return ``default`` when no path is given or the file is missing."""
+    if path and Path(path).exists():
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    return default

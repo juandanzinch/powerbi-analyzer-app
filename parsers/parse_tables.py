@@ -18,7 +18,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from parsers.tmdl_reader import TmdlNode, read_tmdl_file, unquote_name
+from parsers.tmdl_reader import TmdlNode, read_tmdl_file, relative_path, unquote_name
 
 AUTO_DATE_PREFIXES = ("LocalDateTable_", "DateTableTemplate_")
 
@@ -144,7 +144,7 @@ class TableParser:
             "refresh_policy": refresh_policy,
             "annotations": self._annotations(node),
             "source": {
-                "file": self._relative_path(file_path),
+                "file": relative_path(file_path, self.tmdl_dir),
                 "line": node.line,
             },
         }
@@ -476,12 +476,6 @@ class TableParser:
         if partitions:
             return "MODEL_TABLE"
         return "UNKNOWN"
-
-    def _relative_path(self, file_path: Path) -> str:
-        try:
-            return str(file_path.relative_to(self.tmdl_dir))
-        except ValueError:
-            return str(file_path)
 
 
 def parse_tables(tmdl_dir: str, output_file: str = None, relationships: List[Dict[str, Any]] = None, measures: List[Dict[str, Any]] = None) -> List[Dict[str, Any]]:

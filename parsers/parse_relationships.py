@@ -17,6 +17,8 @@ import re
 from pathlib import Path
 from typing import Dict, List, Any, Tuple, Optional
 
+from parsers.tmdl_reader import read_tmdl_text
+
 
 class RelationshipParser:
     def __init__(self, tmdl_dir: str):
@@ -64,9 +66,7 @@ class RelationshipParser:
         Safely read a TMDL file.
         """
         try:
-            return file_path.read_text(encoding="utf-8")
-        except UnicodeDecodeError:
-            return file_path.read_text(encoding="utf-8", errors="ignore")
+            return read_tmdl_text(file_path)
         except Exception:
             return ""
 

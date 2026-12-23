@@ -16,7 +16,9 @@ class BaseDimension(ABC):
     
     Subclasses implement calculate() to return DimensionScore.
     """
-    
+
+    DIMENSION_NAME: str = ""
+
     def __init__(self, data: Dict[str, Any], rules: Dict[str, Any], weight: float = 1.0):
         """
         Initialize dimension scorer.
@@ -44,6 +46,19 @@ class BaseDimension(ABC):
         Must be implemented by subclasses.
         """
         raise NotImplementedError
+
+    def _make_dimension_score(self) -> DimensionScore:
+        """Create DimensionScore object."""
+        return DimensionScore(
+            name=self.DIMENSION_NAME,
+            score=max(0, min(100, self.score)),
+            weight=self.weight,
+            weighted=round(self.score * self.weight, 2),
+            issues=self.issues,
+            bonuses_applied=self.bonuses_applied,
+            penalties_applied=self.penalties_applied,
+            breakdown=self.breakdown
+        )
     
     # ========================================================================
     # Utility Methods for Penalty/Bonus Application

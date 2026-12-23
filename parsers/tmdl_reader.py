@@ -222,9 +222,21 @@ def parse_tmdl(text: str) -> TmdlNode:
     return TmdlNode(kind="document", children=children, properties=props)
 
 
-def read_tmdl_file(path: Path) -> TmdlNode:
+def read_tmdl_text(path: Path) -> str:
+    """Read a TMDL file, tolerating a UTF-8 BOM and undecodable bytes."""
     try:
-        text = Path(path).read_text(encoding="utf-8-sig")
+        return Path(path).read_text(encoding="utf-8-sig")
     except UnicodeDecodeError:
-        text = Path(path).read_text(encoding="utf-8", errors="ignore")
-    return parse_tmdl(text)
+        return Path(path).read_text(encoding="utf-8", errors="ignore")
+
+
+def read_tmdl_file(path: Path) -> TmdlNode:
+    return parse_tmdl(read_tmdl_text(path))
+
+
+def relative_path(file_path: Path, root: Path) -> str:
+    """Path of ``file_path`` relative to ``root``, or its absolute form when outside it."""
+    try:
+        return str(Path(file_path).relative_to(root))
+    except ValueError:
+        return str(file_path)

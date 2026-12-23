@@ -16,7 +16,6 @@ Produces: powerbi_analysis_TIMESTAMP.md (comprehensive analysis)
 """
 
 from datetime import datetime
-from pathlib import Path
 from typing import Any
 
 from .base_documentation_generator import BaseDocumentationGenerator
@@ -24,9 +23,6 @@ from .base_documentation_generator import BaseDocumentationGenerator
 
 class ExtendedDocumentationGenerator(BaseDocumentationGenerator):
     """Generates comprehensive powerbi_analysis_TIMESTAMP.md."""
-
-    def __init__(self, output_dir: Path, pbip_name: str):
-        super().__init__(output_dir, pbip_name)
 
     def generate(self) -> tuple[str, str]:
         """

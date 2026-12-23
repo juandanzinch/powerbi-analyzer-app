@@ -7,10 +7,8 @@ performance/ambiguity risks: bidirectional filters, many-to-many and inactive
 relationships. Outputs a static PNG and an interactive HTML page.
 """
 
-import json
 import math
 from collections import Counter
-from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import networkx as nx
@@ -25,21 +23,14 @@ EDGE_NORMAL = "#94a3b8"
 _CARD_SYMBOL = {"one": "1", "many": "*"}
 
 
-def _load(path: Optional[str], default):
-    if path and Path(path).exists():
-        with open(path, "r", encoding="utf-8") as f:
-            return json.load(f)
-    return default
-
-
 class RelationshipGraphBuilder:
     def __init__(self, tables_json: str, relationships_json: str, classifications_json: Optional[str] = None):
-        self.tables: Dict[str, Dict[str, Any]] = {t["name"]: t for t in _load(tables_json, [])}
+        self.tables: Dict[str, Dict[str, Any]] = {t["name"]: t for t in style.load_json(tables_json, [])}
         self.relationships: List[Dict[str, Any]] = [
-            r for r in _load(relationships_json, [])
+            r for r in style.load_json(relationships_json, [])
             if r.get("from_table") in self.tables and r.get("to_table") in self.tables
         ]
-        cls_data = _load(classifications_json, {})
+        cls_data = style.load_json(classifications_json, {})
         self.classification = {
             c.get("table_name"): c for c in cls_data.get("table_classifications", [])
         }
