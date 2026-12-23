@@ -11,12 +11,10 @@ import json
 from collections import Counter
 from typing import Any, Dict, List, Optional
 
-import numpy as np
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 
 from . import style
-
-import matplotlib.pyplot as plt  # noqa: E402  (backend set by style)
-from matplotlib.patches import Patch  # noqa: E402
 
 _OTHER = ("Other", "#cbd5e1")
 _NOT_DECLARED = ("Not declared in TMDL", "#94a3b8")
@@ -61,71 +59,59 @@ class DatatypeDistributionBuilder:
         total = sum(dist.values())
         if not total:
             return None
-        style.apply_style()
 
         keys = [k for k, _ in dist.most_common()]
         tables = sorted((t for t in self.tables if t.get("columns")), key=lambda t: len(t["columns"]), reverse=True)
         tables = tables[:top_n]
+        table_labels = []
+        for t in tables:
+            cols = t["columns"]
+            text_share = sum(c.get("dataType") == "string" for c in cols) / len(cols)
+            calc = sum(1 for c in cols if c.get("is_calculated"))
+            suffix = f" · {calc} calculated" if calc else ""
+            table_labels.append(
+                f"{style.short_table_name(t.get('name', ''), 34)}  ({len(cols)} cols · {text_share:.0%} text{suffix})"
+            )
 
-        fig = plt.figure(figsize=(16, 3.4 + 0.34 * len(tables)))
-        h = fig.get_figheight()
-        grid = fig.add_gridspec(2, 1, height_ratios=[0.55, 0.34 * len(tables)],
-                                hspace=1.5 / (1.7 + 0.34 * len(tables)),
-                                left=0.2, right=0.97, top=1 - 1.2 / h, bottom=0.5 / h)
-        ax_mix = fig.add_subplot(grid[0])
-        ax_tab = fig.add_subplot(grid[1])
-
-        left = 0.0
+        fig = make_subplots(
+            rows=2, cols=1, row_heights=[0.22, 0.78], vertical_spacing=0.14,
+            subplot_titles=(f"Model mix · {total} columns", f"Composition of the {len(tables)} widest tables"),
+        )
         for k in keys:
             share = dist[k] / total
             label, color = self._type_style(k)
-            ax_mix.barh(0, share, left=left, color=color, height=0.8, edgecolor="white")
-            if share >= 0.05:
-                ax_mix.text(left + share / 2, 0, f"{label}\n{share:.0%}", ha="center", va="center",
-                            fontsize=8, color="white", fontweight="bold")
-            left += share
-        ax_mix.set_xlim(0, 1)
-        ax_mix.axis("off")
-        ax_mix.set_title(f"Model mix · {total} columns", pad=6)
+            fig.add_trace(go.Bar(
+                orientation="h", x=[share], y=["Model"], name=f"{label} ({dist[k]})", marker_color=color,
+                text=[f"{label}<br>{share:.0%}" if share >= 0.05 else ""], textposition="inside",
+                insidetextanchor="middle", textfont={"color": "white"},
+                hovertemplate=f"{label}: %{{x:.1%}} ({dist[k]} columns)<extra></extra>",
+            ), row=1, col=1)
 
-        y = np.arange(len(tables))[::-1]
-        lefts = np.zeros(len(tables))
         for k in keys:
-            values = np.array([sum(self._type_key(c) == k for c in t["columns"]) for t in tables])
-            ax_tab.barh(y, values, left=lefts, color=self._type_style(k)[1], height=0.68, edgecolor="white",
-                        linewidth=0.6)
-            lefts += values
-        for yi, t in zip(y, tables):
-            calc = sum(1 for c in t["columns"] if c.get("is_calculated"))
-            text_share = sum(c.get("dataType") == "string" for c in t["columns"]) / len(t["columns"])
-            suffix = f" · {calc} calculated" if calc else ""
-            ax_tab.text(len(t["columns"]), yi, f"  {len(t['columns'])} · {text_share:.0%} text{suffix}",
-                        va="center", fontsize=7.5, color=style.MUTED)
-        ax_tab.set_yticks(y)
-        ax_tab.set_yticklabels([style.short_table_name(t.get("name", ""), 34) for t in tables], fontsize=8,
-                               color=style.INK)
-        ax_tab.tick_params(axis="y", length=0)
-        ax_tab.set_xlim(0, max(lefts) * 1.3)
-        ax_tab.grid(axis="x")
-        ax_tab.set_axisbelow(True)
-        ax_tab.set_xlabel("Columns")
-        ax_tab.set_title(f"Composition of the {len(tables)} widest tables", pad=6)
-        ax_mix.legend(
-            handles=[Patch(color=self._type_style(k)[1], label=f"{self._type_style(k)[0]} ({dist[k]})") for k in keys],
-            loc="lower right", bbox_to_anchor=(1, 1.02), fontsize=8, ncol=len(keys),
-        )
+            label, color = self._type_style(k)
+            values = [sum(self._type_key(c) == k for c in t["columns"]) for t in tables]
+            fig.add_trace(go.Bar(
+                orientation="h", x=values, y=table_labels, name=label, marker_color=color, showlegend=False,
+                hovertemplate=f"{label}: %{{x}} columns<extra>%{{y}}</extra>",
+            ), row=2, col=1)
+
+        fig.update_xaxes(range=[0, 1], tickformat=".0%", showgrid=False, row=1, col=1)
+        fig.update_yaxes(showticklabels=False, row=1, col=1)
+        fig.update_xaxes(title_text="Columns", showgrid=True, gridcolor=style.GRID, row=2, col=1)
+        fig.update_yaxes(autorange="reversed", tickfont={"color": style.INK}, row=2, col=1)
+        fig.update_layout(barmode="stack", height=340 + 34 * len(tables), legend={"orientation": "h", "y": 1.12})
 
         stats = self.get_statistics()
-        style.add_header(
+        return style.save_plotly_html(
             fig,
+            output_file,
             "Column data types",
             f"{total} columns across {len(self.tables)} tables · {stats['calculated_columns']} calculated columns. "
             "Text columns and wide tables drive dictionary size and refresh cost.",
         )
-        return style.save(fig, output_file)
 
 
 def create_datatype_distribution(tables_json: str, output_file: str) -> Dict[str, Any]:
-    """Create the column data type chart (PNG) and return its statistics."""
+    """Create the interactive column data type chart (HTML) and return its statistics."""
     builder = DatatypeDistributionBuilder(tables_json)
-    return {"png": builder.create_visualization(output_file), "statistics": builder.get_statistics()}
+    return {"html": builder.create_visualization(output_file), "statistics": builder.get_statistics()}

@@ -161,10 +161,10 @@ def main() -> None:
         print("     |-- TECHNICAL_DOCUMENTATION.md")
         print("     `-- powerbi_analysis_*.md\n")
         print("  [DIR] graphs/")
-        print("     |-- relationship_graph.png / .html")
-        print("     |-- measure_dependency.png / .html")
-        print("     |-- schema_distribution.png")
-        print("     `-- datatype_distribution.png\n")
+        print("     |-- relationship_graph.html")
+        print("     |-- measure_dependency.html")
+        print("     |-- schema_distribution.html")
+        print("     `-- datatype_distribution.html\n")
     print("=" * 80)
 
 

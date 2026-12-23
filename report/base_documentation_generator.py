@@ -118,18 +118,16 @@ class BaseDocumentationGenerator:
         """
         Visualizations section shared by the technical and extended documents.
 
-        Charts are embedded only if the pipeline produced them. Relative paths
+        Charts are linked only if the pipeline produced them. Relative paths
         assume the document lives in reports/ and the charts in graphs/.
         """
         lines: list[str] = ["## Visualizations", ""]
         found = False
         for name, title in self.CHART_TITLES:
-            if not (self.paths.graphs_dir / f"{name}.png").exists():
+            if not (self.paths.graphs_dir / f"{name}.html").exists():
                 continue
             found = True
-            lines += [f"### {title}", "", f"![{title}](../graphs/{name}.png)", ""]
-            if (self.paths.graphs_dir / f"{name}.html").exists():
-                lines += [f"[Interactive version](../graphs/{name}.html)", ""]
+            lines += [f"### {title}", "", f"[Interactive chart](../graphs/{name}.html)", ""]
         if not found:
             lines += ["_No charts were generated for this model._", ""]
         return lines

@@ -4,10 +4,9 @@
 # >=1.52: st.iframe and width="stretch" on every element (no deprecated use_container_width)
 streamlit>=1.52.0
 
-# Lineage/reference graphs (structural analysis) and chart rendering
+# Lineage/reference graphs (structural analysis) and interactive charts (Plotly HTML)
 networkx>=3.1
-matplotlib>=3.7.0
-scipy>=1.10
+plotly>=5.18.0
 pyvis>=0.3.0
 
 # Scoring rules

@@ -1,16 +1,11 @@
-"""Shared visual identity for all static charts (palette, typography, export)."""
+"""Shared visual identity for all charts (palette, labels, HTML export)."""
 
+import html
 import json
 from pathlib import Path
 from typing import Optional
 
-import matplotlib
-
-matplotlib.use("Agg")
-
-import matplotlib.pyplot as plt  # noqa: E402
-
-from parsers.parse_tables import AUTO_DATE_PREFIXES, is_auto_date_table  # noqa: E402,F401
+from parsers.parse_tables import AUTO_DATE_PREFIXES, is_auto_date_table  # noqa: F401
 
 INK = "#1f2937"
 MUTED = "#6b7280"
@@ -46,6 +41,7 @@ DATA_TYPES = {
     "binary": ("Binary", "#e11d48"),
 }
 
+
 def short_table_name(name: str, limit: int = 28) -> str:
     """Compact label; auto date tables keep only the first GUID block."""
     for prefix in AUTO_DATE_PREFIXES:
@@ -54,44 +50,17 @@ def short_table_name(name: str, limit: int = 28) -> str:
     return name if len(name) <= limit else name[: limit - 1] + "…"
 
 
-def apply_style() -> None:
-    plt.rcParams.update({
-        "font.family": "DejaVu Sans",
-        "font.size": 9,
-        "text.color": INK,
-        "axes.labelcolor": INK,
-        "axes.edgecolor": GRID,
-        "axes.titlesize": 11,
-        "axes.titleweight": "bold",
-        "axes.titlelocation": "left",
-        "axes.spines.top": False,
-        "axes.spines.right": False,
-        "axes.grid": False,
-        "grid.color": GRID,
-        "xtick.color": MUTED,
-        "ytick.color": MUTED,
-        "legend.frameon": False,
-        "figure.facecolor": "white",
-        "savefig.facecolor": "white",
-    })
-
-
-def add_header(fig, title: str, subtitle: str = "") -> None:
-    height = fig.get_figheight()
-    fig.text(0.01, 1 - 0.15 / height, title, ha="left", va="top", fontsize=15, fontweight="bold", color=INK)
-    if subtitle:
-        fig.text(0.01, 1 - 0.5 / height, subtitle, ha="left", va="top", fontsize=9.5, color=MUTED)
-
-
-def add_footer(fig, text: str) -> None:
-    fig.text(0.01, 0.01, text, ha="left", va="bottom", fontsize=8, color=MUTED)
-
-
-def save(fig, output_file: str) -> str:
+def save_plotly_html(fig, output_file: str, title: str, subtitle: str = "") -> str:
+    """Write a Plotly figure as a self-contained interactive HTML page (plotly.js embedded, works offline)."""
     path = Path(output_file)
     path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=160, bbox_inches="tight")
-    plt.close(fig)
+    fig.update_layout(template="plotly_white", font={"family": "sans-serif", "color": INK})
+    fig.write_html(path, include_plotlyjs=True, full_html=True, config={"displaylogo": False})
+    header = f"<h2 style='font-family:sans-serif;color:{INK};margin:12px 20px 0'>{html.escape(title)}</h2>"
+    if subtitle:
+        header += f"<p style='font-family:sans-serif;color:{MUTED};margin:4px 20px 0'>{html.escape(subtitle)}</p>"
+    content = path.read_text(encoding="utf-8")
+    path.write_text(content.replace("<body>", f"<body>{header}", 1), encoding="utf-8")
     return str(path)
 
 

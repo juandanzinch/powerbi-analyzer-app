@@ -40,7 +40,7 @@ try:
 except ImportError:
     ENRICHMENT_AVAILABLE = False
 
-# Visualizers need matplotlib/networkx/pyvis. If they are missing the docs are
+# Visualizers need plotly/networkx/pyvis. If they are missing the docs are
 # still generated, just without charts.
 try:
     from visualizers.relationship_graph import create_relationship_graph
@@ -292,21 +292,20 @@ def run_pipeline(
 
         viz_tasks = [
             ("relationship_graph", lambda: create_relationship_graph(
-                t_json, r_json, str(graphs_dir / "relationship_graph.png"),
-                str(graphs_dir / "relationship_graph.html"), classifications_json=c_json)),
+                t_json, r_json, str(graphs_dir / "relationship_graph.html"), classifications_json=c_json)),
             ("measure_dependency", lambda: create_measure_dependency_dag(
-                m_json, str(graphs_dir / "measure_dependency.png"), str(graphs_dir / "measure_dependency.html"))),
+                m_json, str(graphs_dir / "measure_dependency.html"))),
             ("schema_distribution", lambda: create_schema_distribution(
-                c_json, str(graphs_dir / "schema_distribution.png"), tables_json=t_json)),
+                c_json, str(graphs_dir / "schema_distribution.html"), tables_json=t_json)),
             ("datatype_distribution", lambda: create_datatype_distribution(
-                t_json, str(graphs_dir / "datatype_distribution.png"))),
+                t_json, str(graphs_dir / "datatype_distribution.html"))),
         ]
         for name, fn in viz_tasks:
             try:
                 fn()
-                png = graphs_dir / f"{name}.png"
-                if png.exists():
-                    graph_files[name] = str(png)
+                html_file = graphs_dir / f"{name}.html"
+                if html_file.exists():
+                    graph_files[name] = str(html_file)
             except Exception as exc:  # one broken chart must not stop the others
                 viz_errors.append(f"{name} failed: {exc}")
 

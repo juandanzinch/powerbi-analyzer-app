@@ -242,9 +242,8 @@ documentación técnica y de la extendida. Si un gráfico falla, se registra en
     `-- compliance_report.md
 ```
 
-`graphs/` contiene `relationship_graph.png/.html`, `schema_distribution.png`,
-`datatype_distribution.png` y
-`measure_dependency.png/.html`. Ver la sección 6.
+`graphs/` contiene `relationship_graph.html`, `schema_distribution.html`,
+`datatype_distribution.html` y `measure_dependency.html`, todos interactivos. Ver la sección 6.
 
 No todos los archivos son obligatorios para todos los proyectos: paginas,
 medidas o relaciones pueden producir resultados vacios o no generarse si falta el insumo.

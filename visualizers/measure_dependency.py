@@ -6,23 +6,21 @@ Instead of asserting a strict dependency DAG, the graph quantifies how often
 each measure is referenced and by which measures:
   - node weight = total times the measure is referenced across the model
   - edge weight = occurrences of the referenced measure in the referencing expression
-Outputs a static PNG (ranking + reference concentration) and an interactive HTML page.
+Outputs an interactive HTML page: measures, the tables they use and the columns they reference.
 """
 
 import json
 from collections import Counter, defaultdict
-from typing import Any, Dict, List, Optional
-
-import numpy as np
+from typing import Any, Dict, List, Optional, Tuple
 
 from . import style
 from .network_html import render_network_html
 
-import matplotlib.pyplot as plt  # noqa: E402  (backend set by style)
-from matplotlib.lines import Line2D  # noqa: E402
-
 _SEVERITY_ORDER = {"HIGH": 3, "MEDIUM": 2, "LOW": 1}
 _OTHER_ROLE = ("Unclassified", "#cbd5e1")
+_TABLE_COLOR = "#334155"
+_COLUMN_COLOR = "#c026d3"
+_CONTAINMENT_COLOR = "#cbd5e1"
 
 
 class MeasureReferenceBuilder:
@@ -38,6 +36,26 @@ class MeasureReferenceBuilder:
             self.referenced_by[dst].append(src)
             self.times_referenced[dst] += weight
             self.references[src] += 1
+        self.table_uses, self.column_uses, self.measure_tables, self.measure_columns = self._resource_uses()
+
+    def _resource_uses(self) -> Tuple[Counter, Counter, List[Tuple[str, str]], List[Tuple[str, Tuple[str, str], int]]]:
+        """Tables and columns each measure references (a measure counts once per table or column)."""
+        table_uses: Counter = Counter()
+        column_uses: Counter = Counter()
+        measure_tables: List[Tuple[str, str]] = []
+        measure_columns: List[Tuple[str, Tuple[str, str], int]] = []
+        for m in self.measures:
+            name = m["name"]
+            columns = {(r["table"], r["column"]): max(1, len(r.get("contexts") or []))
+                       for r in m.get("column_references") or []}
+            tables = set(m.get("table_references") or []) | {t for t, _ in columns}
+            for t in sorted(tables):
+                table_uses[t] += 1
+                measure_tables.append((name, t))
+            for key, weight in columns.items():
+                column_uses[key] += 1
+                measure_columns.append((name, key, weight))
+        return table_uses, column_uses, measure_tables, measure_columns
 
     def _build_edges(self) -> Dict[tuple, int]:
         edges: Dict[tuple, int] = {}
@@ -73,6 +91,8 @@ class MeasureReferenceBuilder:
             "reference_edges": len(self.edges),
             "total_reference_uses": sum(self.edges.values()),
             "referenced_measures": len(self.referenced_by),
+            "referenced_tables": len(self.table_uses),
+            "referenced_columns": len(self.column_uses),
             "isolated_measures": len(self.measures) - len(connected),
             "most_referenced": {"name": top[0][0], "times": top[0][1]} if top else None,
             "high_severity_measures": sum(1 for m in self.measures if self._highest_severity(m) == "HIGH"),
@@ -80,8 +100,17 @@ class MeasureReferenceBuilder:
 
     # ------------------------------------------------------------ interactive
     def create_interactive_graph(self, output_file: str) -> str:
-        ids = {m["name"]: i for i, m in enumerate(self.measures)}
+        ids: Dict[tuple, int] = {("measure", m["name"]): i for i, m in enumerate(self.measures)}
+        for t in sorted(self.table_uses):
+            ids[("table", t)] = len(ids)
+        for t, c in sorted(self.column_uses):
+            ids[("column", t, c)] = len(ids)
+
         role_counts = Counter(self.role(m) for m in self.measures)
+        tables_by_measure = Counter(n for n, _ in self.measure_tables)
+        columns_by_measure = Counter(n for n, _, _ in self.measure_columns)
+        columns_by_table = Counter(t for t, _ in self.column_uses)
+        resource_refs = set(tables_by_measure) | set(columns_by_measure)
 
         nodes = []
         for m in self.measures:
@@ -93,7 +122,7 @@ class MeasureReferenceBuilder:
             by = len(self.referenced_by.get(name, []))
             patterns = sorted({a.get("name", "") for a in self._antipatterns(m)})
             nodes.append({
-                "id": ids[name],
+                "id": ids[("measure", name)],
                 "label": name,
                 "fullName": name,
                 "group": role,
@@ -110,33 +139,81 @@ class MeasureReferenceBuilder:
                     ["Times referenced", times],
                     ["Referenced by", f"{by} measures"],
                     ["References", f"{self.references.get(name, 0)} measures"],
+                    ["Tables referenced", tables_by_measure[name]],
+                    ["Columns referenced", columns_by_measure[name]],
                     ["Dependency depth", m.get("dependency_depth", "—")],
                     ["Complexity score", m.get("complexity_score", "—")],
                     ["Expression length", m.get("expression_length", "—")],
                     ["Anti-patterns", ", ".join(patterns) if patterns else "None"],
                 ],
-                "isolated": name not in self.referenced_by and name not in self.references,
+                "isolated": name not in self.referenced_by and name not in self.references
+                and name not in resource_refs,
             })
 
-        edges = [
-            {
-                "id": i,
-                "from": ids[src],
-                "to": ids[dst],
-                "value": weight,
-                "title": f"{src} → {dst}\nReferenced {weight}×",
-                "color": {"color": "rgba(100,116,139,0.35)", "highlight": style.ACCENT, "hover": style.ACCENT},
-                "detail": f"{weight}×",
-            }
-            for i, ((src, dst), weight) in enumerate(self.edges.items())
-        ]
+        for t, uses in self.table_uses.items():
+            nodes.append({
+                "id": ids[("table", t)],
+                "label": style.short_table_name(t, 26),
+                "fullName": t,
+                "group": "TABLE",
+                "groupLabel": "Table",
+                "value": max(1, uses),
+                "shape": "box",
+                "color": {"background": _TABLE_COLOR, "border": "#ffffff",
+                          "highlight": {"background": _TABLE_COLOR, "border": style.INK}},
+                "title": f"{t}\nTable · used by {uses} measures",
+                "meta": [["Used by", f"{uses} measures"], ["Columns referenced", columns_by_table[t]]],
+                "isolated": False,
+            })
+
+        for (t, c), uses in self.column_uses.items():
+            nodes.append({
+                "id": ids[("column", t, c)],
+                "label": c,
+                "fullName": f"{t}[{c}]",
+                "group": "COLUMN",
+                "groupLabel": "Column",
+                "value": max(1, uses),
+                "shape": "diamond",
+                "color": {"background": _COLUMN_COLOR, "border": "#ffffff",
+                          "highlight": {"background": _COLUMN_COLOR, "border": style.INK}},
+                "title": f"{t}[{c}]\nColumn · used by {uses} measures",
+                "meta": [["Table", t], ["Used by", f"{uses} measures"]],
+                "isolated": False,
+            })
+
+        edges: List[Dict[str, Any]] = []
+
+        def add_edge(src: tuple, dst: tuple, **fields: Any) -> None:
+            edges.append({"id": len(edges), "from": ids[src], "to": ids[dst], **fields})
+
+        for (src, dst), weight in self.edges.items():
+            add_edge(("measure", src), ("measure", dst), value=weight,
+                     title=f"{src} → {dst}\nReferenced {weight}×",
+                     color={"color": "rgba(100,116,139,0.35)", "highlight": style.ACCENT, "hover": style.ACCENT},
+                     detail=f"{weight}×")
+        for name, t in self.measure_tables:
+            add_edge(("measure", name), ("table", t), width=1.2, title=f"{name} uses table {t}",
+                     color={"color": _TABLE_COLOR, "highlight": _TABLE_COLOR, "hover": _TABLE_COLOR},
+                     detail="uses table")
+        for name, (t, c), weight in self.measure_columns:
+            add_edge(("measure", name), ("column", t, c), value=weight, title=f"{name} uses {t}[{c}]",
+                     color={"color": _COLUMN_COLOR, "highlight": _COLUMN_COLOR, "hover": _COLUMN_COLOR},
+                     detail="uses column")
+        for t, c in self.column_uses:
+            add_edge(("column", t, c), ("table", t), width=1, dashes=True,
+                     arrows={"to": {"enabled": False}},
+                     title=f"{t}[{c}] belongs to {t}",
+                     color={"color": _CONTAINMENT_COLOR, "highlight": "#94a3b8", "hover": "#94a3b8"},
+                     detail="belongs to")
 
         s = self.statistics()
         stats = [
             ["Measures", s["total_measures"]],
             ["Reference links", s["reference_edges"]],
             ["Reference uses", s["total_reference_uses"]],
-            ["Referenced measures", s["referenced_measures"]],
+            ["Tables referenced", s["referenced_tables"]],
+            ["Columns referenced", s["referenced_columns"]],
             ["Isolated measures", s["isolated_measures"]],
             ["HIGH anti-patterns", s["high_severity_measures"]],
         ]
@@ -145,15 +222,22 @@ class MeasureReferenceBuilder:
             for key, (label, color) in list(style.MEASURE_ROLES.items()) + [("OTHER", _OTHER_ROLE)]
             if role_counts.get(key)
         ]
+        legend += [
+            {"group": "TABLE", "label": "Table", "color": _TABLE_COLOR, "count": len(self.table_uses)},
+            {"group": "COLUMN", "label": "Column", "color": _COLUMN_COLOR, "count": len(self.column_uses)},
+        ]
         edge_legend = [
-            {"label": "Reference (width = occurrences)", "color": "#64748b"},
+            {"label": "Measure → measure (width = occurrences)", "color": "#64748b"},
+            {"label": "Measure → table", "color": _TABLE_COLOR},
+            {"label": "Measure → column", "color": _COLUMN_COLOR},
+            {"label": "Column belongs to table", "color": _CONTAINMENT_COLOR, "dashes": True},
             {"label": "Node border: HIGH anti-pattern", "color": style.RISK},
         ]
         return render_network_html(
             output_file,
             title="Semantic model · Measure reference network",
-            subtitle="Node size = times referenced across the model. Edge width = occurrences in the referencing "
-                     "expression (A → B means A references B).",
+            subtitle="Measures (circles), tables (boxes) and columns (diamonds). Node size = times referenced. "
+                     "Arrows show what each measure uses (A → B means A references B).",
             nodes=nodes,
             edges=edges,
             legend=legend,
@@ -167,93 +251,8 @@ class MeasureReferenceBuilder:
             },
         )
 
-    # ----------------------------------------------------------------- static
-    def create_static_chart(self, output_file: str, top_n: int = 20) -> str:
-        style.apply_style()
-        fig, (ax_bar, ax_sc) = plt.subplots(1, 2, figsize=(16, 8.5), gridspec_kw={"width_ratios": [1.15, 1]})
-        fig.subplots_adjust(top=0.86, bottom=0.1, left=0.2, right=0.98, wspace=0.28)
-        s = self.statistics()
-        style.add_header(
-            fig,
-            "Measure reference network",
-            f"{s['total_measures']} measures · {s['reference_edges']} reference links · "
-            f"{s['total_reference_uses']} reference uses · {s['isolated_measures']} measures neither reference "
-            "nor are referenced",
-        )
 
-        top = self.times_referenced.most_common(top_n)
-        if top:
-            names = [n for n, _ in top][::-1]
-            values = [v for _, v in top][::-1]
-            colors = [self.role_style(self.role(self.by_name[n]))[1] for n in names]
-            bars = ax_bar.barh(range(len(names)), values, color=colors, height=0.7)
-            ax_bar.set_yticks(range(len(names)))
-            ax_bar.set_yticklabels([n if len(n) <= 38 else n[:37] + "…" for n in names], fontsize=8, color=style.INK)
-            for bar, n in zip(bars, names):
-                by = len(self.referenced_by[n])
-                ax_bar.text(bar.get_width(), bar.get_y() + bar.get_height() / 2,
-                            f"  {int(bar.get_width())}× · by {by} measure{'s' if by != 1 else ''}",
-                            va="center", fontsize=7.5, color=style.MUTED)
-            ax_bar.set_xlim(0, max(values) * 1.3)
-            ax_bar.grid(axis="x")
-            ax_bar.set_axisbelow(True)
-        else:
-            ax_bar.text(0.5, 0.5, "No measure references found", ha="center", va="center", color=style.MUTED)
-        ax_bar.set_title(f"Top {len(top)} most referenced measures")
-        ax_bar.set_xlabel("Times referenced (total occurrences)")
-
-        present = Counter(self.role(m) for m in self.measures)
-        handles = [
-            Line2D([], [], marker="s", linestyle="", markersize=8, markerfacecolor=color,
-                   markeredgecolor="white", label=label)
-            for key, (label, color) in list(style.MEASURE_ROLES.items()) + [("OTHER", _OTHER_ROLE)]
-            if present.get(key)
-        ]
-        ax_bar.legend(handles=handles, loc="lower right", fontsize=8, title="Architectural role", title_fontsize=8)
-
-        # Concentration (Pareto) curve: share of all reference uses covered by the top-k measures
-        counts = sorted(self.times_referenced.values(), reverse=True)
-        total = sum(counts)
-        if total:
-            cumulative = np.cumsum(counts) / total * 100
-            k = np.arange(1, len(counts) + 1)
-            ax_sc.fill_between(k, cumulative, color=style.ACCENT, alpha=0.08)
-            ax_sc.plot(k, cumulative, color=style.ACCENT, lw=2)
-            for target in (50, 80):
-                idx = int(np.searchsorted(cumulative, target))
-                ax_sc.axhline(target, color=style.GRID, lw=1, zorder=0)
-                ax_sc.plot([k[idx]], [cumulative[idx]], "o", color=style.INK, ms=4)
-                ax_sc.annotate(
-                    f"{k[idx]} measures ({100 * k[idx] / len(self.measures):.0f}% of all) → "
-                    f"{cumulative[idx]:.0f}% of uses",
-                    (k[idx], cumulative[idx]), xytext=(10, -14), textcoords="offset points", fontsize=8,
-                    color=style.INK,
-                )
-            ax_sc.set_xlim(1, len(counts))
-            ax_sc.set_xscale("log")
-        ax_sc.set_ylim(0, 102)
-        ax_sc.set_title("Reference concentration")
-        ax_sc.set_xlabel("Referenced measures, ranked by times referenced (log)")
-        ax_sc.set_ylabel("Cumulative share of reference uses (%)")
-        ax_sc.grid(axis="x", alpha=0.6)
-
-        style.add_footer(
-            fig,
-            "Highly referenced measures are single points of impact: a change or a slow evaluation propagates to "
-            "every measure that references them.",
-        )
-        return style.save(fig, output_file)
-
-
-def create_measure_dependency_dag(
-    measures_json: str,
-    output_file: str,
-    output_html: Optional[str] = None,
-) -> Dict[str, Any]:
-    """Create the measure reference visuals (PNG and optional interactive HTML)."""
+def create_measure_dependency_dag(measures_json: str, output_html: str) -> Dict[str, Any]:
+    """Create the interactive measure, table and column reference graph and return its statistics."""
     builder = MeasureReferenceBuilder(measures_json)
-    results: Dict[str, Any] = {"png": builder.create_static_chart(output_file)}
-    if output_html:
-        results["html"] = builder.create_interactive_graph(output_html)
-    results["statistics"] = builder.statistics()
-    return results
+    return {"html": builder.create_interactive_graph(output_html), "statistics": builder.statistics()}

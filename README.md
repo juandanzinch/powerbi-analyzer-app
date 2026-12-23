@@ -293,7 +293,7 @@ Las versiones y la lista completa estan en `requirements.txt`:
 
 - Streamlit para la App.
 - networkx para el analisis de referencias y linaje.
-- matplotlib, scipy y pyvis para los gráficos (`visualizers/`).
+- plotly para los gráficos interactivos y pyvis para los grafos (`visualizers/`).
 - PyYAML para las reglas de scoring.
 - databricks-sdk para el enriquecimiento con IA (clasificacion de tablas con
   Foundation Model en Databricks, `enrichment/llm_classifier.py`).
