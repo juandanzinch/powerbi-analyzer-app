@@ -40,6 +40,18 @@ try:
 except ImportError:
     ENRICHMENT_AVAILABLE = False
 
+# Visualizers need matplotlib/networkx/pyvis. If they are missing the docs are
+# still generated, just without charts.
+try:
+    from visualizers.relationship_graph import create_relationship_graph
+    from visualizers.measure_dependency import create_measure_dependency_dag
+    from visualizers.complexity_heatmap import create_complexity_heatmap
+    from visualizers.schema_distribution import create_schema_distribution
+    from visualizers.datatype_distribution import create_datatype_distribution
+    VISUALIZERS_AVAILABLE = True
+except ImportError:
+    VISUALIZERS_AVAILABLE = False
+
 from scoring.engine import ScoringEngine
 
 from report.technical_documentation_generator import TechnicalDocumentationGenerator
@@ -167,10 +179,12 @@ def run_pipeline(
     output_dir = output_base / project_name
     data_dir = output_dir / "data"
     reports_dir = output_dir / "reports"
+    graphs_dir = output_dir / "graphs"
     data_dir.mkdir(parents=True, exist_ok=True)
     reports_dir.mkdir(exist_ok=True)
+    graphs_dir.mkdir(exist_ok=True)
 
-    total_steps = 14
+    total_steps = 15
     step = 0
 
     def _advance(msg: str):
@@ -267,7 +281,41 @@ def run_pipeline(
     else:
         scoring_error = f"Rules file not found: {rules_path}"
 
-    # --- STEP 3: Documentation --------------------------------------------
+    # --- STEP 3: Visualizations (before docs so the charts can be embedded)
+    _advance("Generando gráficos...")
+    graph_files: Dict[str, str] = {}
+    viz_errors: list[str] = []
+    if VISUALIZERS_AVAILABLE:
+        t_json = str(data_dir / "tables.json")
+        r_json = str(data_dir / "relationships.json")
+        m_json = str(data_dir / "measures.json")
+        c_json = str(classifications_path)
+        u_json = str(data_dir / "column_usage.json")
+
+        viz_tasks = [
+            ("relationship_graph", lambda: create_relationship_graph(
+                t_json, r_json, str(graphs_dir / "relationship_graph.png"),
+                str(graphs_dir / "relationship_graph.html"), classifications_json=c_json)),
+            ("measure_dependency", lambda: create_measure_dependency_dag(
+                m_json, str(graphs_dir / "measure_dependency.png"), str(graphs_dir / "measure_dependency.html"))),
+            ("complexity_heatmap", lambda: create_complexity_heatmap(
+                t_json, m_json, c_json, str(graphs_dir / "complexity_heatmap.png"),
+                relationships_json=r_json, column_usage_json=u_json)),
+            ("schema_distribution", lambda: create_schema_distribution(
+                c_json, str(graphs_dir / "schema_distribution.png"), tables_json=t_json)),
+            ("datatype_distribution", lambda: create_datatype_distribution(
+                t_json, str(graphs_dir / "datatype_distribution.png"))),
+        ]
+        for name, fn in viz_tasks:
+            try:
+                fn()
+                png = graphs_dir / f"{name}.png"
+                if png.exists():
+                    graph_files[name] = str(png)
+            except Exception as exc:  # one broken chart must not stop the others
+                viz_errors.append(f"{name} failed: {exc}")
+
+    # --- STEP 4: Documentation --------------------------------------------
     _advance("Generando la documentación...")
     tech_md = ""
     doc_errors: list[str] = []
@@ -306,6 +354,7 @@ def run_pipeline(
         "output_dir": output_dir,
         "data_dir": data_dir,
         "reports_dir": reports_dir,
+        "graphs_dir": graphs_dir,
         "tables": tables,
         "relationships": relationships,
         "measures": measures,
@@ -321,5 +370,7 @@ def run_pipeline(
         "scoring_error": scoring_error,
         "tech_md": tech_md,
         "ext_md": ext_md,
+        "graph_files": graph_files,
+        "viz_errors": viz_errors,
         "doc_errors": doc_errors,
     }

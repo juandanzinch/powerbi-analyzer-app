@@ -4,6 +4,7 @@ Technical Documentation Generator.
 
 Produces: TECHNICAL_DOCUMENTATION.md (executive summary)
 - General description and dataset endpoint
+- Visualizations (relationship, reference, schema and data type charts)
 - Table mapping with classifications
 - Tables composition with columns/measures
 - Relationships summary
@@ -42,6 +43,7 @@ class TechnicalDocumentationGenerator(BaseDocumentationGenerator):
 
         doc.extend(self._section_header())
         doc.extend(self._section_description())
+        doc.extend(self._visualizations_markdown())
         doc.extend(self._section_dataset_endpoint())
         doc.extend(self._section_table_mapping())
         doc.extend(self._section_tables_composition())

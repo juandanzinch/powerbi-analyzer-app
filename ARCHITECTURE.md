@@ -61,6 +61,14 @@ powerbi-analyzer-app/
 |   |-- technical_documentation_generator.py
 |   |-- extended_documentation_generator.py
 |   `-- compliance_report_generator.py
+|-- visualizers/
+|   |-- relationship_graph.py
+|   |-- measure_dependency.py
+|   |-- complexity_heatmap.py
+|   |-- schema_distribution.py
+|   |-- datatype_distribution.py
+|   |-- network_html.py
+|   `-- style.py
 `-- enrichment/
     `-- llm_classifier.py
 ```
@@ -200,6 +208,14 @@ genera el resumen ejecutivo (solo Markdown, sin acciones ni priorizaciones). La
 App muestra el resumen, el analisis y el reporte de cumplimiento en la vista
 previa, y ofrece cada documento para descarga.
 
+Los gráficos de `visualizers/` se generan en el paso previo a la documentación
+y se guardan bajo `graphs/` del proyecto (hermano de `reports/`), para que las
+referencias relativas `../graphs/` de la documentación resuelvan. Los cinco
+gráficos (relaciones, distribución de esquema, mapa de complejidad, tipos de
+dato y referencias de medidas) aparecen en la sección *Visualizations* de la
+documentación técnica y de la extendida. Si un gráfico falla, se registra en
+`viz_errors` y la documentación se genera sin él.
+
 ## 7. Contratos de salida
 
 ```text
@@ -219,11 +235,16 @@ previa, y ofrece cada documento para descarga.
 |   |-- model_structure.json
 |   |-- unused_measures.json
 |   `-- scoring_result.json
+|-- graphs/
 `-- reports/
     |-- TECHNICAL_DOCUMENTATION.md
     |-- powerbi_analysis_<timestamp>.md
     `-- compliance_report.md
 ```
+
+`graphs/` contiene `relationship_graph.png/.html`, `schema_distribution.png`,
+`complexity_heatmap.png`, `datatype_distribution.png` y
+`measure_dependency.png/.html`. Ver la sección 6.
 
 No todos los archivos son obligatorios para todos los proyectos: paginas,
 medidas o relaciones pueden producir resultados vacios o no generarse si falta el insumo.

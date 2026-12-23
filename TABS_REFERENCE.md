@@ -533,6 +533,7 @@ conciso (5–15 páginas). Incluye:
 - Relaciones: tabla origen, columna, tabla destino, columna,
   cardinalidad.
 - Medidas no usadas y páginas del reporte con conteo de visuales.
+- Visualizaciones (ver 9.6).
 
 Formato limpio para copiar/pegar.
 
@@ -548,8 +549,26 @@ Generado por `ExtendedDocumentationGenerator`. Análisis profundo
 - Detalle de columnas por tabla (nombre, tipo, calculada, clave).
 - Uso de columnas en el modelo y en el informe.
 - Calidad de datos del modelo.
+- Visualizaciones (ver 9.6), después del resumen general.
 
 Dirigido a analistas de datos, modeladores y arquitectos.
+
+### 9.6 Visualizaciones
+
+Gráficos generados por `visualizers/` y embebidos en la documentación técnica
+y en la extendida, en este orden:
+
+| Gráfico | Qué muestra |
+|---|---|
+| **Relationship Diagram** | Grafo de relaciones entre tablas (PNG y HTML interactivo). |
+| **Schema Distribution** | Distribución de tablas por tipo de esquema. |
+| **Complexity & Performance Profile** | Mapa de calor de complejidad de medidas. |
+| **Column Data Types** | Distribución de tipos de dato de las columnas. |
+| **Measure Reference Network** | Grafo de referencias entre medidas (PNG y HTML interactivo). |
+
+Cada gráfico se incluye como imagen. Cuando existe la versión HTML, se añade
+un enlace a la versión interactiva. En la vista previa, los gráficos aparecen
+debajo de los documentos, con la versión interactiva en un desplegable.
 
 ### 9.4 Descarga y copia
 
@@ -582,6 +601,9 @@ scoring/                 puntuación, nota y dimensiones
   │
   ▼
 insights/                indicadores clave y resumen ejecutivo (Markdown)
+  │
+  ▼
+visualizers/             gráficos PNG y HTML interactivos (graphs/)
   │
   ▼
 report/                  documentación técnica, extendida y compliance_report.md

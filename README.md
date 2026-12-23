@@ -211,6 +211,9 @@ Los generadores de `report/` crean:
 - `TECHNICAL_DOCUMENTATION.md`: documentacion tecnica del modelo.
 - `powerbi_analysis_<timestamp>.md`: documentacion extendida con detalle del modelo.
 - `compliance_report.md`: score, severidades, issues y recomendaciones por issue.
+- `graphs/`: gráficos generados por `visualizers/` (PNG y HTML interactivo de los
+  grafos de relaciones y de referencias de medidas). La documentación técnica y la
+  extendida los incluyen en la sección *Visualizations*.
 
 El resumen ejecutivo se genera en Markdown desde `insights/executive_report.py`
 (`build_markdown`): puntuacion, veredicto, estado por area e indicadores clave.
@@ -224,26 +227,27 @@ copiar el texto con el bloque de codigo de la vista previa.
 La CLI escribe el mismo contenido en disco:
 
 ```text
-reports/<ProjectName>/
-|-- compliance_report.md
-|-- TECHNICAL_DOCUMENTATION.md
-`-- powerbi_analysis_<timestamp>.md
-
-data/<ProjectName>/
-|-- tables.json
-|-- relationships.json
-|-- measures.json
-|-- pages.json
-|-- datasources.json
-|-- power_query.json
-|-- storage.json
-|-- lineage.json
-|-- classifications.json
-|-- column_usage.json
-|-- references.json
-|-- model_structure.json
-|-- unused_measures.json
-`-- scoring_result.json
+<output_base>/<ProjectName>/
+|-- data/
+|   |-- tables.json
+|   |-- relationships.json
+|   |-- measures.json
+|   |-- pages.json
+|   |-- datasources.json
+|   |-- power_query.json
+|   |-- storage.json
+|   |-- lineage.json
+|   |-- classifications.json
+|   |-- column_usage.json
+|   |-- references.json
+|   |-- model_structure.json
+|   |-- unused_measures.json
+|   `-- scoring_result.json
+|-- graphs/                 (PNG y HTML interactivo de los gráficos)
+`-- reports/
+    |-- compliance_report.md
+    |-- TECHNICAL_DOCUMENTATION.md
+    `-- powerbi_analysis_<timestamp>.md
 ```
 
 Algunos archivos pueden no generarse si el proyecto no contiene el insumo
@@ -264,8 +268,9 @@ correspondiente.
 - **Estructura del modelo**: configuracion, roles RLS/OLS, jerarquias, calculation
   groups, perspectivas, traducciones y hallazgos estructurales.
 - **Cumplimiento**: reporte de cumplimiento con descarga en Markdown.
-- **Documentacion**: resumen ejecutivo, documentacion tecnica y extendida, con
-  descarga y bloque de texto para copiar.
+- **Documentación**: resumen ejecutivo, documentación técnica y extendida, con
+  descarga y bloque de texto para copiar. Debajo se muestran los gráficos
+  (PNG, y HTML interactivo en un desplegable).
 
 ## Modo CLI
 
@@ -284,6 +289,7 @@ Las versiones y la lista completa estan en `requirements.txt`:
 
 - Streamlit para la App.
 - networkx para el analisis de referencias y linaje.
+- matplotlib, seaborn, scipy y pyvis para los gráficos (`visualizers/`).
 - PyYAML para las reglas de scoring.
 - databricks-sdk para el enriquecimiento con IA (clasificacion de tablas con
   Foundation Model en Databricks, `enrichment/llm_classifier.py`).
@@ -303,6 +309,7 @@ Las versiones y la lista completa estan en `requirements.txt`:
 |-- parsers/                # TMDL, reporte, fuentes y validacion
 |-- scoring/                # Motor, dimensiones y reglas YAML
 |-- insights/               # Indicadores y resumen ejecutivo (Markdown)
+|-- visualizers/            # Gráficos PNG y HTML para la documentación
 |-- report/                 # Generadores Markdown
 `-- enrichment/             # Clasificacion de tablas con IA (opcional)
 ```

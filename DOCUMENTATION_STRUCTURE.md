@@ -10,6 +10,10 @@
 ├── General Description
 │   └── Model overview and key stats
 │
+├── Visualizations
+│   └── Relationship diagram, schema distribution, complexity profile,
+│       column data types, measure reference network
+│
 ├── Dataset: Endpoint
 │   └── Data source definitions
 │
@@ -33,7 +37,7 @@
 ### Content Type:
 ✅ Tables and lists  
 ✅ Simple statistics  
-✅ NO gráficas  
+✅ Charts (visualizations, embedded as images)  
 ✅ Copy/paste ready  
 ✅ Professional formatting
 
@@ -51,6 +55,10 @@
 ├── Executive Overview
 │   ├── Model Statistics
 │   └── Table Distribution
+│
+├── Visualizations
+│   └── Relationship diagram, schema distribution, complexity profile,
+│       column data types, measure reference network
 │
 ├── Tables Summary
 │   └── Table | Columns | Measures | Data Types

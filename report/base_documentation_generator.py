@@ -30,6 +30,10 @@ class DocPaths:
     def reports_dir(self) -> Path:
         return self.output_dir / "reports"
 
+    @property
+    def graphs_dir(self) -> Path:
+        return self.output_dir / "graphs"
+
 
 class BaseDocumentationGenerator:
     """
@@ -39,7 +43,17 @@ class BaseDocumentationGenerator:
     - Data loading from JSON intermediates
     - Helper methods for common operations
     - Analysis utilities (unused detection, column usage, etc.)
+    - Shared visualizations section (charts rendered by the pipeline)
     """
+
+    # (file stem in graphs/, section title) in display order
+    CHART_TITLES: tuple[tuple[str, str], ...] = (
+        ("relationship_graph", "Relationship Diagram"),
+        ("schema_distribution", "Schema Distribution"),
+        ("complexity_heatmap", "Complexity & Performance Profile"),
+        ("datatype_distribution", "Column Data Types"),
+        ("measure_dependency", "Measure Reference Network"),
+    )
 
     def __init__(self, output_dir: Path, pbip_name: str):
         self.paths = DocPaths(output_dir=Path(output_dir))
@@ -100,6 +114,26 @@ class BaseDocumentationGenerator:
         if path.exists():
             return json.loads(path.read_text(encoding="utf-8"))
         return default
+
+    def _visualizations_markdown(self) -> list[str]:
+        """
+        Visualizations section shared by the technical and extended documents.
+
+        Charts are embedded only if the pipeline produced them. Relative paths
+        assume the document lives in reports/ and the charts in graphs/.
+        """
+        lines: list[str] = ["## Visualizations", ""]
+        found = False
+        for name, title in self.CHART_TITLES:
+            if not (self.paths.graphs_dir / f"{name}.png").exists():
+                continue
+            found = True
+            lines += [f"### {title}", "", f"![{title}](../graphs/{name}.png)", ""]
+            if (self.paths.graphs_dir / f"{name}.html").exists():
+                lines += [f"[Interactive version](../graphs/{name}.html)", ""]
+        if not found:
+            lines += ["_No charts were generated for this model._", ""]
+        return lines
 
     def _as_list(self, data: Any, key: str) -> list[dict[str, Any]]:
         """

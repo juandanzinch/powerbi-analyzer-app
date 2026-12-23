@@ -63,6 +63,11 @@ def _print_project_summary(result: dict) -> None:
     for err in result.get("doc_errors", []):
         print(f"     [WARN] {err}")
 
+    graph_files = result.get("graph_files", {})
+    print(f"     Charts:        {len(graph_files)} generated")
+    for err in result.get("viz_errors", []):
+        print(f"     [WARN] {err}")
+
     print(f"     Output:        {result['output_dir']}")
 
 
@@ -155,6 +160,12 @@ def main() -> None:
         print("     |-- compliance_report.md")
         print("     |-- TECHNICAL_DOCUMENTATION.md")
         print("     `-- powerbi_analysis_*.md\n")
+        print("  [DIR] graphs/")
+        print("     |-- relationship_graph.png / .html")
+        print("     |-- measure_dependency.png / .html")
+        print("     |-- schema_distribution.png")
+        print("     |-- complexity_heatmap.png")
+        print("     `-- datatype_distribution.png\n")
     print("=" * 80)
 
 
