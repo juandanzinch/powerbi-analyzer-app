@@ -64,7 +64,6 @@ powerbi-analyzer-app/
 |-- visualizers/
 |   |-- relationship_graph.py
 |   |-- measure_dependency.py
-|   |-- complexity_heatmap.py
 |   |-- schema_distribution.py
 |   |-- datatype_distribution.py
 |   |-- network_html.py
@@ -106,8 +105,9 @@ run_pipeline() por proyecto
 ```
 
 La entrada ZIP se escribe por bloques de 8 MB para no cargarla completa en
-memoria. Los documentos se descargan en Markdown desde la vista previa, sin
-ZIP de salida. Los directorios temporales
+memoria. Los documentos de la vista previa se descargan sin ZIP de entrada: el
+resumen y el cumplimiento en Markdown, y la técnica y la extendida en un ZIP con
+`reports/` y `graphs/`. Los directorios temporales
 activos se registran y se limpian al reemplazar un analisis, al fallar una
 ejecucion o mediante `atexit`.
 
@@ -210,8 +210,8 @@ previa, y ofrece cada documento para descarga.
 
 Los gráficos de `visualizers/` se generan en el paso previo a la documentación
 y se guardan bajo `graphs/` del proyecto (hermano de `reports/`), para que las
-referencias relativas `../graphs/` de la documentación resuelvan. Los cinco
-gráficos (relaciones, distribución de esquema, mapa de complejidad, tipos de
+referencias relativas `../graphs/` de la documentación resuelvan. Los cuatro
+gráficos (relaciones, distribución de esquema, tipos de
 dato y referencias de medidas) aparecen en la sección *Visualizations* de la
 documentación técnica y de la extendida. Si un gráfico falla, se registra en
 `viz_errors` y la documentación se genera sin él.
@@ -243,7 +243,7 @@ documentación técnica y de la extendida. Si un gráfico falla, se registra en
 ```
 
 `graphs/` contiene `relationship_graph.png/.html`, `schema_distribution.png`,
-`complexity_heatmap.png`, `datatype_distribution.png` y
+`datatype_distribution.png` y
 `measure_dependency.png/.html`. Ver la sección 6.
 
 No todos los archivos son obligatorios para todos los proyectos: paginas,

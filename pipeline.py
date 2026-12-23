@@ -45,7 +45,6 @@ except ImportError:
 try:
     from visualizers.relationship_graph import create_relationship_graph
     from visualizers.measure_dependency import create_measure_dependency_dag
-    from visualizers.complexity_heatmap import create_complexity_heatmap
     from visualizers.schema_distribution import create_schema_distribution
     from visualizers.datatype_distribution import create_datatype_distribution
     VISUALIZERS_AVAILABLE = True
@@ -290,7 +289,6 @@ def run_pipeline(
         r_json = str(data_dir / "relationships.json")
         m_json = str(data_dir / "measures.json")
         c_json = str(classifications_path)
-        u_json = str(data_dir / "column_usage.json")
 
         viz_tasks = [
             ("relationship_graph", lambda: create_relationship_graph(
@@ -298,9 +296,6 @@ def run_pipeline(
                 str(graphs_dir / "relationship_graph.html"), classifications_json=c_json)),
             ("measure_dependency", lambda: create_measure_dependency_dag(
                 m_json, str(graphs_dir / "measure_dependency.png"), str(graphs_dir / "measure_dependency.html"))),
-            ("complexity_heatmap", lambda: create_complexity_heatmap(
-                t_json, m_json, c_json, str(graphs_dir / "complexity_heatmap.png"),
-                relationships_json=r_json, column_usage_json=u_json)),
             ("schema_distribution", lambda: create_schema_distribution(
                 c_json, str(graphs_dir / "schema_distribution.png"), tables_json=t_json)),
             ("datatype_distribution", lambda: create_datatype_distribution(

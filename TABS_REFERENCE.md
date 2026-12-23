@@ -375,7 +375,6 @@ incluye:
 | **Table** | Tabla afectada. |
 | **Object** | Objeto específico (columna, medida, jerarquía). |
 | **Finding** | Descripción del problema detectado. |
-| **Recommendation** | Acción correctiva sugerida. |
 
 Los filtros permiten acotar por severidad y/o por código de regla.
 
@@ -383,8 +382,7 @@ Los filtros permiten acotar por severidad y/o por código de regla.
 
 #### Auto date/time tables
 Detalle del footprint: cuántas tablas generadas, porcentaje del total de
-tablas, columnas y jerarquías generadas, relaciones creadas y
-recomendación. Lista cada columna fecha y su tabla `LocalDateTable`
+tablas, columnas, jerarquías y relaciones creadas. Lista cada columna fecha y su tabla `LocalDateTable`
 asociada.
 
 #### Security roles — RLS / OLS
@@ -442,12 +440,11 @@ listado simple de issues.
 
 4. **Critical Issues:** problemas que bloquean deployment.
 5. **Warnings:** problemas a resolver antes del siguiente sprint.
-6. **Information:** mejoras recomendadas.
+6. **Information:** hallazgos informativos.
 7. **Breakdown:** detalle de penalizaciones y bonificaciones por
    dimensión con puntos deducidos/sumados.
 8. **Unused measures:** candidatos a limpieza.
-9. **Recommendations:** acciones correctivas priorizadas.
-10. **Footer:** timestamp y versión.
+9. **Footer:** timestamp y versión.
 
 ### 8.2 Penalizaciones y bonificaciones (de rules.yaml)
 
@@ -562,7 +559,6 @@ y en la extendida, en este orden:
 |---|---|
 | **Relationship Diagram** | Grafo de relaciones entre tablas (PNG y HTML interactivo). |
 | **Schema Distribution** | Distribución de tablas por tipo de esquema. |
-| **Complexity & Performance Profile** | Mapa de calor de complejidad de medidas. |
 | **Column Data Types** | Distribución de tipos de dato de las columnas. |
 | **Measure Reference Network** | Grafo de referencias entre medidas (PNG y HTML interactivo). |
 
@@ -572,7 +568,10 @@ debajo de los documentos, con la versión interactiva en un desplegable.
 
 ### 9.4 Descarga y copia
 
-- **⬇️ Descargar en Markdown:** guarda el documento seleccionado como `.md`.
+- **⬇️ Descargar en Markdown:** guarda el resumen ejecutivo como `.md`.
+- **⬇️ Descargar documento con gráficos (.zip):** para la documentación técnica
+  y la extendida. El ZIP contiene `reports/<documento>.md` y `graphs/` con los
+  gráficos enlazados, para que las imágenes se vean al abrirlo.
 - **📋 Texto en Markdown:** bloque con el código fuente del documento y
   botón de copia en la esquina superior derecha.
 - **👀 Vista previa:** renderiza el documento tal como se verá.

@@ -80,8 +80,7 @@ class BaseDimension(ABC):
             dimension=self.__class__.__name__.replace("Dimension", "").upper(),
             code="",  # Will be filled by engine
             message=label,
-            affected=affected or [],
-            recommendation=self._get_recommendation(key)
+            affected=affected or []
         )
         self.issues.append(issue)
     
@@ -100,37 +99,6 @@ class BaseDimension(ABC):
         self.score += value
         self.bonuses_applied.append(key)
         self.breakdown[key] = value
-    
-    def _get_recommendation(self, key: str) -> str:
-        """Get recommendation text for a penalty key."""
-        recommendations = {
-            "no_relationships": "Define relationships between fact and dimension tables.",
-            "isolated_tables": "Review isolated tables and establish connections to the main model.",
-            "no_fact_table": "Identify or define at least one fact table with numeric measures.",
-            "string_keys": "Replace string-typed relationship keys with integer surrogate keys.",
-            "calculated_columns_in_facts": "Move calculations from fact tables to dimensions or measures.",
-            "many_to_many": "Use bridge tables or reconsider relationship design for many-to-many scenarios.",
-            "bidirectional": "Validate bidirectional filtering; consider unidirectional for clarity.",
-            "inactive_relationships": "Document inactive relationships or remove them if unused.",
-            
-            "filter_over_full_table": "Use CALCULATETABLE or column-based filters instead of FILTER() over tables.",
-            "no_var_in_complex_measure": "Use VAR for intermediate calculations to prevent repeated evaluation.",
-            "nested_iterators": "Avoid nesting SUMX/AVERAGEX; refactor with helper measures.",
-            "measure_without_format": "Add explicit formatString property (e.g., '0.00' for currency).",
-            "duplicate_logic": "Consolidate duplicate measure logic into a base measure.",
-            "measures_outside_table": "Move all measures to a dedicated _Measures or Calculations table.",
-            "measures_outside_dedicated_table": "Move all measures to a dedicated _Measures or Calculations table so model logic stays centralized.",
-            
-            "visuals_per_page": "Reduce visual density; consider splitting into multiple pages or drill-through.",
-            "slicers_on_fact_columns": "Bind slicers to dimension columns instead of fact table columns.",
-            "hidden_visuals": "Remove hidden visuals or explain why they are retained.",
-            
-            "no_rls_defined": "Implement RLS roles for data security.",
-            "naming_violations": "Follow naming convention: fact_*, dim_*, bridge_*, _calc.",
-            "no_description_on_measures": "Add descriptions to measures for documentation.",
-        }
-        
-        return recommendations.get(key, "Review this item for improvement.")
     
     def _clamp_score(self, min_val: int = 0, max_val: int = 100) -> None:
         """Clamp score to valid range."""

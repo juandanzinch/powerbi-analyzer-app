@@ -323,12 +323,6 @@ class ModelStructureParser:
             "generated_relationships": len(relationships),
             "source_columns": source_columns,
             "footprint_share_of_tables": round(100 * len(generated) / len(self.tables), 1) if self.tables else 0.0,
-            "recommendation": (
-                "Disable 'Auto date/time' (File > Options > Current file > Data load) and relate date columns "
-                "to a single marked date table. Each LocalDateTable is a hidden calculated table covering the "
-                "full date range of its source column."
-                if generated or enabled else None
-            ),
         }
 
     # ------------------------------------------------------------------
@@ -390,10 +384,10 @@ class ModelStructureParser:
     # ------------------------------------------------------------------
 
     def _add(self, rule_id: str, severity: str, category: str, object_type: str, table: str, obj: str,
-             message: str, recommendation: str) -> None:
+             message: str) -> None:
         self.findings.append({
             "rule_id": rule_id, "severity": severity, "category": category, "object_type": object_type,
-            "table": table, "object": obj, "message": message, "recommendation": recommendation,
+            "table": table, "object": obj, "message": message,
         })
 
     def _check_model(self, model: Dict[str, Any], auto_date: Dict[str, Any], roles: List[Dict[str, Any]]) -> None:
@@ -403,21 +397,18 @@ class ModelStructureParser:
                 "ST-TBL-01", "WARNING", "Auto date/time", "Model", "", "Auto date/time",
                 f"{generated} auto-generated date tables ({auto_date['generated_columns']} columns, "
                 f"{auto_date['generated_hierarchies']} hierarchies) for {len(auto_date['source_columns'])} date columns.",
-                auto_date["recommendation"],
             )
         if model.get("found") and not model.get("discourage_implicit_measures"):
             self._add(
                 "ST-MDL-01", "INFO", "Model settings", "Model", "", "discourageImplicitMeasures",
                 "Implicit measures are allowed: numeric columns can be dragged into visuals and aggregated "
                 "by their 'Summarize by' setting.",
-                "Set discourageImplicitMeasures to true and expose explicit measures.",
             )
         business_tables = [t for t in self.tables if not t.get("is_auto_date")]
         if business_tables and not any(t.get("is_marked_date_table") for t in business_tables):
             self._add(
                 "ST-TBL-02", "INFO", "Date table", "Model", "", "Date table",
                 "No table is marked as date table (dataCategory: Time).",
-                "Mark the calendar table as date table so time-intelligence functions use it.",
             )
         open_roles = [r["name"] for r in roles if not r["table_permissions"]]
         if open_roles:
@@ -425,7 +416,6 @@ class ModelStructureParser:
                 "ST-SEC-01", "INFO", "Security", "Role", "", f"{len(open_roles)} roles",
                 f"{len(open_roles)} of {len(roles)} roles have no table permissions, so their members can read "
                 f"every row and column: {', '.join(open_roles[:8])}" + (" …" if len(open_roles) > 8 else ""),
-                "Add row filters (tablePermission) or remove roles that are not needed.",
             )
 
     def _structural_references(self, roles: List[Dict[str, Any]]) -> Set[Tuple[str, str]]:
@@ -497,7 +487,6 @@ class ModelStructureParser:
                     self._add(
                         "ST-COL-01", "WARNING", "Data types", "Column", tname, cname,
                         "Relationship key uses Text data type.",
-                        "Use an integer surrogate key: text keys are larger and slower to join.",
                     )
 
                 if dtype == "dateTime" and (fmt == "General Date" or _TIME_TOKENS.search(fmt)):
@@ -505,21 +494,18 @@ class ModelStructureParser:
                         "ST-COL-02", "WARNING" if in_relationship else "INFO", "Data types", "Column", tname, cname,
                         f"Date/time column keeps a time component (format '{fmt}')"
                         + (" and is used as relationship key." if in_relationship else "."),
-                        "If analysis is by day, change the type to Date in Power Query to lower cardinality.",
                     )
 
                 if dtype == "double" and fmt and _INTEGER_FORMAT.match(fmt):
                     self._add(
                         "ST-COL-03", "INFO", "Data types", "Column", tname, cname,
                         f"Decimal number column displayed without decimals (format '{fmt}').",
-                        "Use Whole number (int64) if the values are integers.",
                     )
 
                 if dtype == "double" and fmt and _CURRENCY.search(fmt):
                     self._add(
                         "ST-COL-04", "INFO", "Data types", "Column", tname, cname,
                         "Decimal number column with currency format.",
-                        "Use Fixed decimal number (decimal) for monetary amounts to avoid floating-point rounding.",
                     )
 
                 summarize = (col.get("summarizeBy") or "").lower()
@@ -527,7 +513,6 @@ class ModelStructureParser:
                     self._add(
                         "ST-COL-05", "INFO", "Column properties", "Column", tname, cname,
                         f"Key column is aggregated by default (summarizeBy: {summarize}).",
-                        "Set 'Summarize by' to None.",
                     )
 
                 if sort_by := col.get("sortByColumn"):
@@ -535,7 +520,6 @@ class ModelStructureParser:
                         self._add(
                             "ST-COL-09", "WARNING", "Integrity", "Column", tname, cname,
                             f"Sort-by column '{sort_by}' does not exist in the table.",
-                            "Fix or remove the sortByColumn property.",
                         )
 
                 if (col.get("column_kind") == "DATA" and not is_referenced and not col.get("is_key")
@@ -543,8 +527,6 @@ class ModelStructureParser:
                     self._add(
                         "ST-COL-07", "WARNING", "Unreferenced columns", "Column", tname, cname,
                         f"Unreferenced {dtype} column whose type/name typically has many distinct values.",
-                        "Remove it from the model if no report or consumer needs it (structural signal; "
-                        "cardinality is not profiled).",
                     )
 
                 if (col.get("is_hidden") and col.get("is_available_in_mdx", True)
@@ -559,7 +541,6 @@ class ModelStructureParser:
                 self._add(
                     "ST-COL-08", "INFO", "Column properties", "Table", tname, f"{mdx_candidates} columns",
                     f"{mdx_candidates} hidden columns still build attribute hierarchies (isAvailableInMdx: true).",
-                    "Set isAvailableInMdx to false on hidden columns not used for sorting, hierarchies or grouping.",
                 )
 
             for h in table.get("hierarchies", []) or []:
@@ -568,7 +549,6 @@ class ModelStructureParser:
                     self._add(
                         "ST-HIE-01", "WARNING", "Integrity", "Hierarchy", tname, h["name"],
                         f"Hierarchy levels reference missing columns: {', '.join(missing)}.",
-                        "Fix the level column references.",
                     )
 
         columns_by_table_set: Dict[Tuple[str, ...], List[str]] = defaultdict(list)
@@ -587,8 +567,6 @@ class ModelStructureParser:
                 ", ".join(columns),
                 f"{len(columns)} visible column name(s) repeated in {len(table_names)} tables "
                 "that are not related through them.",
-                "Keep shared attributes in one dimension table and relate the others, "
-                "or rename them if the meaning differs.",
             )
 
     @staticmethod
@@ -605,7 +583,6 @@ class ModelStructureParser:
                 self._add(
                     "ST-CG-01", "WARNING", "Calculation groups", "Table", group["table"], group["table"],
                     "Calculation group has no calculation items.",
-                    "Add calculation items or remove the calculation group.",
                 )
 
         objects = {
@@ -623,7 +600,6 @@ class ModelStructureParser:
                     "ST-FP-01", "WARNING", "Integrity", "Table", fp["table"], fp["table"],
                     f"Field parameter references objects not found in the model: {', '.join(missing[:5])}"
                     + (" …" if len(missing) > 5 else ""),
-                    "Update the field parameter definition.",
                 )
 
 

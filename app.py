@@ -9,7 +9,9 @@ No persistent storage. Handles projects from ~100 KB to ~3.3 GB.
 from __future__ import annotations
 
 import atexit
+import io
 import json
+import re
 import shutil
 import tempfile
 import time
@@ -890,8 +892,7 @@ def _section_model_structure(r: dict):
         shown = [f for f in findings if f["severity"] in severities and (not rules or f["rule_id"] in rules)]
         st.dataframe(
             [{"Rule": f["rule_id"], "Severity": f["severity"], "Category": f["category"],
-              "Table": f["table"], "Object": f["object"], "Finding": f["message"],
-              "Recommendation": f["recommendation"]} for f in shown],
+              "Table": f["table"], "Object": f["object"], "Finding": f["message"]} for f in shown],
             width="stretch", hide_index=True,
         )
     else:
@@ -902,8 +903,7 @@ def _section_model_structure(r: dict):
             st.markdown(
                 f"- **{generated}** generated tables ({auto.get('footprint_share_of_tables', 0)}% of all tables), "
                 f"**{auto.get('generated_columns', 0)}** columns, **{auto.get('generated_hierarchies', 0)}** "
-                f"hierarchies, **{auto.get('generated_relationships', 0)}** relationships.\n"
-                f"- {auto.get('recommendation')}"
+                f"hierarchies, **{auto.get('generated_relationships', 0)}** relationships."
             )
             st.dataframe(
                 [{"Source table": c["table"], "Date column": c["column"],
@@ -1020,12 +1020,26 @@ def _section_compliance(r: dict):
 
 # ---- Documentación -------------------------------------------------------
 
+def _docs_zip_bytes(md: str, md_name: str, graphs_dir: Path | None) -> bytes:
+    """Pack a document with the charts it links to, keeping the reports/ and graphs/ layout so ../graphs/ links resolve."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr(f"reports/{md_name}", md.encode("utf-8"))
+        if graphs_dir and graphs_dir.is_dir():
+            for chart_name in sorted(set(re.findall(r"\.\./graphs/([^)\s\"']+)", md))):
+                chart = graphs_dir / chart_name
+                if chart.is_file():
+                    zf.write(chart, f"graphs/{chart_name}")
+    return buf.getvalue()
+
+
 def _section_documentation(r: dict):
     name = r["project_name"]
+    # (markdown, file name, include charts in a ZIP)
     docs = {
-        "Resumen ejecutivo": (executive_report.build_markdown(r), f"{name}_resumen_ejecutivo.md"),
-        "Documentación técnica": (r.get("tech_md", ""), f"{name}_documentacion_tecnica.md"),
-        "Documentación extendida": (r.get("ext_md", ""), f"{name}_documentacion_extendida.md"),
+        "Resumen ejecutivo": (executive_report.build_markdown(r), f"{name}_resumen_ejecutivo", False),
+        "Documentación técnica": (r.get("tech_md", ""), f"{name}_documentacion_tecnica", True),
+        "Documentación extendida": (r.get("ext_md", ""), f"{name}_documentacion_extendida", True),
     }
     available = {label: doc for label, doc in docs.items() if doc[0]}
 
@@ -1036,9 +1050,15 @@ def _section_documentation(r: dict):
         return
 
     choice = st.radio("Documento", list(available), horizontal=True, key=f"doc_choice_{name}")
-    md, file_name = available[choice]
-    st.download_button("⬇️ Descargar en Markdown", data=md.encode("utf-8"), file_name=file_name,
-                       mime="text/markdown", key=f"dl_doc_{name}_{choice}")
+    md, base_name, with_charts = available[choice]
+    if with_charts:
+        st.download_button("⬇️ Descargar documento con gráficos (.zip)",
+                           data=_docs_zip_bytes(md, f"{base_name}.md", r.get("graphs_dir")),
+                           file_name=f"{base_name}.zip", mime="application/zip",
+                           key=f"dl_doc_{name}_{choice}")
+    else:
+        st.download_button("⬇️ Descargar en Markdown", data=md.encode("utf-8"), file_name=f"{base_name}.md",
+                           mime="text/markdown", key=f"dl_doc_{name}_{choice}")
     with st.expander("📋 Texto en Markdown (copia con el botón de la esquina superior derecha)"):
         st.code(md, language="markdown")
     with st.expander("👀 Vista previa"):

@@ -50,7 +50,6 @@ class BaseDocumentationGenerator:
     CHART_TITLES: tuple[tuple[str, str], ...] = (
         ("relationship_graph", "Relationship Diagram"),
         ("schema_distribution", "Schema Distribution"),
-        ("complexity_heatmap", "Complexity & Performance Profile"),
         ("datatype_distribution", "Column Data Types"),
         ("measure_dependency", "Measure Reference Network"),
     )
@@ -596,7 +595,6 @@ class BaseDocumentationGenerator:
                 f"- **Generated columns / hierarchies / relationships:** {auto.get('generated_columns', 0)} / "
                 f"{auto.get('generated_hierarchies', 0)} / {auto.get('generated_relationships', 0)}",
                 f"- **Date columns that trigger them:** {len(auto.get('source_columns', []))}",
-                f"- **Recommendation:** {auto.get('recommendation')}",
                 "",
             ]
             if detailed and auto.get("source_columns"):
@@ -714,11 +712,10 @@ class BaseDocumentationGenerator:
         by_rule: dict[str, list[dict[str, Any]]] = {}
         for f in findings:
             by_rule.setdefault(f["rule_id"], []).append(f)
-        lines += ["| Rule | Severity | Category | Findings | Recommendation |", "|---|---|---|---|---|"]
+        lines += ["| Rule | Severity | Category | Findings |", "|---|---|---|---|"]
         for rule_id, items in by_rule.items():
             first = items[0]
-            lines.append(f"| {rule_id} | {first['severity']} | {esc(first['category'])} | {len(items)} | "
-                         f"{esc(first['recommendation'])} |")
+            lines.append(f"| {rule_id} | {first['severity']} | {esc(first['category'])} | {len(items)} |")
         lines.append("")
 
         listed = findings if detailed else [f for f in findings if f["severity"] == "WARNING"]

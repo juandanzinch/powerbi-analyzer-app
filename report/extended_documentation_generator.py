@@ -328,12 +328,6 @@ class ExtendedDocumentationGenerator(BaseDocumentationGenerator):
                 complexity = measure.get("complexity", 0)
                 reason = self._escape_md_cell(measure.get("reason", "Not in use"))
                 lines.append(f"| {table} | {name} | {complexity:.2f}/10 | {reason} |")
-            
-            lines.extend([
-                "",
-                "**Recommendation:** Review and remove unused measures to reduce model complexity and improve maintainability.",
-                ""
-            ])
         
         return lines
 
@@ -505,7 +499,6 @@ class ExtendedDocumentationGenerator(BaseDocumentationGenerator):
         lines.append(f"- **Orphaned / Isolated Tables:** {orphaned_count}")
         
         analysis_issues = rel_analysis.get("issues", [])
-        analysis_recommendations = rel_analysis.get("recommendations", [])
 
         if analysis_issues:
             lines.extend(["", "### Detected Issues", ""])
@@ -516,12 +509,6 @@ class ExtendedDocumentationGenerator(BaseDocumentationGenerator):
                     lines.append(f"- **{code}:** {message}")
                 else:
                     lines.append(f"- {issue}")
-            lines.append("")
-
-        if analysis_recommendations:
-            lines.extend(["### Recommendations", ""])
-            for recommendation in list(analysis_recommendations):
-                lines.append(f"- {recommendation}")
             lines.append("")
 
         usage_summary = self._get_table_usage_summary()

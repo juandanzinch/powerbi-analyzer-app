@@ -164,7 +164,6 @@ def main() -> None:
         print("     |-- relationship_graph.png / .html")
         print("     |-- measure_dependency.png / .html")
         print("     |-- schema_distribution.png")
-        print("     |-- complexity_heatmap.png")
         print("     `-- datatype_distribution.png\n")
     print("=" * 80)
 

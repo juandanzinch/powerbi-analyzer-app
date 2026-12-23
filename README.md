@@ -3,7 +3,8 @@
 Aplicacion para documentar automaticamente modelos semanticos de Power BI en
 formato `.pbip` y `.SemanticModel`. Analiza las definiciones TMDL y entrega una
 vista previa detallada del modelo (origen de datos, tablas, relaciones, medidas,
-uso, estructura y cumplimiento) junto con documentacion descargable en Markdown.
+uso, estructura y cumplimiento) junto con documentacion descargable (Markdown y
+ZIP con gráficos).
 
 El analisis es temporal. Los archivos se escriben en un directorio temporal, no
 se persisten en un lakehouse ni en una base de datos, y se eliminan al iniciar un
@@ -19,9 +20,9 @@ nuevo analisis o al terminar la sesion.
   confiar en el score.
 - Scoring del modelo en cuatro dimensiones: modelo, DAX, diseno del reporte y
   gobernanza.
-- Documentacion en Markdown: resumen ejecutivo, documentacion tecnica y
-  documentacion extendida, con descarga y bloque de texto para copiar (por
-  ejemplo, a Confluence).
+- Documentacion: resumen ejecutivo en Markdown; documentacion tecnica y extendida
+  en un ZIP con sus gráficos, con bloque de texto para copiar (por ejemplo, a
+  Confluence).
 - Procesamiento de archivos grandes mediante escritura por bloques y extraccion
   selectiva de los archivos relevantes.
 
@@ -202,7 +203,7 @@ la interfaz y debe revisarse antes de interpretar el score.
 - **Governance (15%)**: RLS, convenciones de nombres y documentacion.
 
 El resultado incluye score global de 0 a 100, grade, score por dimension,
-issues, penalizaciones, bonos, recomendaciones y metadata de auditoria.
+issues, penalizaciones, bonos y metadata de auditoria.
 
 ### 4. Documentacion
 
@@ -210,7 +211,7 @@ Los generadores de `report/` crean:
 
 - `TECHNICAL_DOCUMENTATION.md`: documentacion tecnica del modelo.
 - `powerbi_analysis_<timestamp>.md`: documentacion extendida con detalle del modelo.
-- `compliance_report.md`: score, severidades, issues y recomendaciones por issue.
+- `compliance_report.md`: score, severidades e issues por dimension.
 - `graphs/`: gráficos generados por `visualizers/` (PNG y HTML interactivo de los
   grafos de relaciones y de referencias de medidas). La documentación técnica y la
   extendida los incluyen en la sección *Visualizations*.
@@ -221,8 +222,11 @@ No contiene acciones ni priorizaciones.
 
 ## Resultados descargables
 
-Cada documento se descarga desde la vista previa en Markdown. Tambien se puede
-copiar el texto con el bloque de codigo de la vista previa.
+Los documentos se descargan desde la vista previa. El resumen ejecutivo y el
+reporte de cumplimiento se descargan en Markdown. La documentacion tecnica y la
+extendida se descargan en un ZIP con las carpetas `reports/` y `graphs/`, para que
+los enlaces a los gráficos funcionen. Tambien se puede copiar el texto con el
+bloque de codigo de la vista previa.
 
 La CLI escribe el mismo contenido en disco:
 
@@ -268,9 +272,9 @@ correspondiente.
 - **Estructura del modelo**: configuracion, roles RLS/OLS, jerarquias, calculation
   groups, perspectivas, traducciones y hallazgos estructurales.
 - **Cumplimiento**: reporte de cumplimiento con descarga en Markdown.
-- **Documentación**: resumen ejecutivo, documentación técnica y extendida, con
-  descarga y bloque de texto para copiar. Debajo se muestran los gráficos
-  (PNG, y HTML interactivo en un desplegable).
+- **Documentación**: resumen ejecutivo, documentación técnica y extendida. La
+  técnica y la extendida se descargan en ZIP con sus gráficos. Debajo se muestran
+  los gráficos (PNG, y HTML interactivo en un desplegable).
 
 ## Modo CLI
 
@@ -289,7 +293,7 @@ Las versiones y la lista completa estan en `requirements.txt`:
 
 - Streamlit para la App.
 - networkx para el analisis de referencias y linaje.
-- matplotlib, seaborn, scipy y pyvis para los gráficos (`visualizers/`).
+- matplotlib, scipy y pyvis para los gráficos (`visualizers/`).
 - PyYAML para las reglas de scoring.
 - databricks-sdk para el enriquecimiento con IA (clasificacion de tablas con
   Foundation Model en Databricks, `enrichment/llm_classifier.py`).
@@ -299,7 +303,7 @@ Las versiones y la lista completa estan en `requirements.txt`:
 
 ```text
 ./
-|-- app.py                  # Vista previa Streamlit y descargas Markdown
+|-- app.py                  # Vista previa Streamlit y descargas
 |-- main.py                 # Entrada CLI
 |-- pipeline.py             # Pipeline compartido por la App y la CLI
 |-- app.yaml                # Comando y parametros de Streamlit

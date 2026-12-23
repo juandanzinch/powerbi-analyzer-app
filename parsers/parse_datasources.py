@@ -260,7 +260,6 @@ class DataSourceParser:
     def __init__(self, tmdl_dir: str):
         self.tmdl_dir = Path(tmdl_dir)
         self.issues: List[str] = []
-        self.recommendations: List[str] = []
         self._expression_bodies: Dict[str, str] = {}
         self._text_values: Dict[str, str] = {}
         self._known_names: Set[str] = set()
@@ -274,7 +273,6 @@ class DataSourceParser:
 
         if not objects:
             self.issues.append("No M expressions or table partitions were found for data source analysis.")
-            self.recommendations.append("Validate that the provided path points to the SemanticModel/definition directory.")
             return self._build_result([], [], [], 0, 0)
 
         self._expression_bodies = {
@@ -983,30 +981,12 @@ class DataSourceParser:
     def _analyze_quality(self, datasources: List[Dict[str, Any]]) -> None:
         if not datasources:
             self.issues.append("No source tables or files were detected.")
-            self.recommendations.append("Review expressions.tmdl and table partitions to confirm where sources are defined.")
             return
 
         databricks = [d for d in datasources if d["type"] == "Databricks"]
         catalogs = sorted({d["attributes"].get("catalog") for d in databricks} - {None})
         if len(catalogs) > 1:
             self.issues.append(f"Databricks sources point to different catalogs: {', '.join(catalogs)}.")
-            self.recommendations.append("Confirm that mixing catalogs (e.g. dev and prod) is intentional; parameterize the catalog.")
-
-        hardcoded = [d for d in databricks if not d["attributes"].get("host_parameterized")]
-        if hardcoded:
-            self.recommendations.append(
-                f"{len(hardcoded)} Databricks source(s) hardcode host/HTTP path; use Power Query parameters to switch environments."
-            )
-
-        power_query = [d for d in datasources if d["category"] == "power_query"]
-        if power_query:
-            self.recommendations.append(
-                f"{len(power_query)} table(s) are created inside Power Query (Enter Data/#table); "
-                "confirm they are intentionally maintained in the model."
-            )
-
-        if any(d["attributes"].get("location") == "SharePoint" for d in datasources):
-            self.recommendations.append("SharePoint files detected; confirm paths are stable and accessible from the refresh environment.")
 
         unknown = [d for d in datasources if d["category"] == "unknown"]
         if unknown:
@@ -1046,7 +1026,6 @@ class DataSourceParser:
                 "power_query_tables": sorted({d["name"] for d in datasources if d["category"] == "power_query"}),
             },
             "issues": _unique(self.issues),
-            "recommendations": _unique(self.recommendations),
         }
 
     @staticmethod

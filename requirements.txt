@@ -7,7 +7,6 @@ streamlit>=1.52.0
 # Lineage/reference graphs (structural analysis) and chart rendering
 networkx>=3.1
 matplotlib>=3.7.0
-seaborn>=0.12.0
 scipy>=1.10
 pyvis>=0.3.0
 

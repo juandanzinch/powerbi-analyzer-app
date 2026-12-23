@@ -19,7 +19,6 @@ class Issue:
     code: str               # Unique identifier: M001, D003, R005, G002
     message: str            # Human-readable description
     affected: List[str]     # Names of affected tables/measures/pages
-    recommendation: str     # Actionable fix
 
     def __post_init__(self):
         """Validate severity levels."""
@@ -34,8 +33,7 @@ class Issue:
             "dimension": self.dimension,
             "code": self.code,
             "message": self.message,
-            "affected": self.affected,
-            "recommendation": self.recommendation
+            "affected": self.affected
         }
 
 

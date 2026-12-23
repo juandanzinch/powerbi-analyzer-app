@@ -11,7 +11,7 @@
 │   └── Model overview and key stats
 │
 ├── Visualizations
-│   └── Relationship diagram, schema distribution, complexity profile,
+│   └── Relationship diagram, schema distribution,
 │       column data types, measure reference network
 │
 ├── Dataset: Endpoint
@@ -57,7 +57,7 @@
 │   └── Table Distribution
 │
 ├── Visualizations
-│   └── Relationship diagram, schema distribution, complexity profile,
+│   └── Relationship diagram, schema distribution,
 │       column data types, measure reference network
 │
 ├── Tables Summary

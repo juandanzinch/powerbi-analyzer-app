@@ -5,7 +5,6 @@ Compliance Report Generator for Power BI Models.
 Purpose:
 - Converts ScoringResult JSON into audit-ready Markdown
 - Separates issues by severity (CRITICAL, WARNING, INFO)
-- Provides actionable recommendations for stakeholders and developers
 - Follows strict formatting for readability
 
 Output:
@@ -66,12 +65,6 @@ class ComplianceReportGenerator:
             "REPORT": "Report Design",
             "GOVERNANCE": "Governance"
         }
-
-        self.issue_recommendations = {
-            "D001": "Move measures to a dedicated _Measures table and keep business logic centralized.",
-            "G001": "Deduplicate the repeated measures and keep only the canonical definition.",
-            "R001": "Reduce the visual density of the page and split dense content into dedicated drill-through or summary pages.",
-        }
     
     def _load_scoring_result(self) -> Dict[str, Any]:
         """Load scoring_result.json."""
@@ -129,16 +122,13 @@ class ComplianceReportGenerator:
         doc_lines.extend(self._generate_issues_section("WARNING", "Warnings (must be resolved before next sprint)"))
         
         # Info
-        doc_lines.extend(self._generate_issues_section("INFO", "Information (recommended improvements)"))
+        doc_lines.extend(self._generate_issues_section("INFO", "Information"))
         
         # Breakdown of penalties and bonuses
         doc_lines.extend(self._generate_breakdown_section())
 
         # Unused measures cleanup candidates
         doc_lines.extend(self._generate_unused_measures_section())
-        
-        # Recommendations
-        doc_lines.extend(self._generate_recommendations_section())
         
         # Footer
         doc_lines.extend(self._generate_footer())
@@ -249,7 +239,6 @@ class ComplianceReportGenerator:
             message = issue.get("message", "")
             dimension = issue.get("dimension", "")
             affected = issue.get("affected", [])
-            recommendation = self._get_hardcoded_recommendation(code, issue.get("recommendation", ""))
 
             affected = self._dedupe_sequence(affected)
             
@@ -273,10 +262,6 @@ class ComplianceReportGenerator:
 
             if related_codes:
                 lines.append(f"**Related issues:** {', '.join(related_codes)}")
-                lines.append("")
-            
-            if recommendation:
-                lines.append(f"**What to do:** {recommendation}")
                 lines.append("")
         
         return lines
@@ -444,13 +429,6 @@ class ComplianceReportGenerator:
                     related.add(other_code)
         return sorted(related)
 
-    def _get_hardcoded_recommendation(self, code: str, fallback: str) -> str:
-        """Return a code-specific recommendation when available."""
-        recommendation = self.issue_recommendations.get(code)
-        if recommendation:
-            return recommendation
-        return fallback or "Review this item for improvement."
-
     def _generate_unused_measures_section(self) -> List[str]:
         """Generate transparent potentially-unused measures section."""
         analysis = {}
@@ -503,64 +481,18 @@ class ComplianceReportGenerator:
         text = "" if value is None else str(value)
         return text.replace("\n", " ").replace("|", "\\|").strip()
     
-    def _generate_recommendations_section(self) -> List[str]:
-        """Generate prioritized recommendations (simplified)."""
-        lines = [
-            "---",
-            "",
-            "## Next Steps",
-            ""
-        ]
-        
-        all_issues = self.scoring_result.get("issues", [])
-        
-        # Separate by severity
-        critical = [i for i in all_issues if i.get("severity") == "CRITICAL"]
-        warnings = [i for i in all_issues if i.get("severity") == "WARNING"]
-        info = [i for i in all_issues if i.get("severity") == "INFO"]
-        
-        step_num = 1
-        
-        # Critical issues (Immediate)
-        if critical:
-            lines.append("**1. Immediate:**")
-            for issue in critical[:3]:  # Top 3
-                code = issue.get("code", "")
-                lines.append(f"   - {code}")
-            lines.append("")
-            step_num = 2
-        
-        # Warnings (This sprint)
-        if warnings:
-            lines.append(f"**{step_num}. This sprint:**")
-            for issue in warnings[:5]:  # Top 5
-                code = issue.get("code", "")
-                lines.append(f"   - {code}")
-            lines.append("")
-            step_num += 1
-        
-        # Info (Backlog)
-        if info:
-            lines.append(f"**{step_num}. Backlog:**")
-            for issue in info[:5]:  # Top 5
-                code = issue.get("code", "")
-                lines.append(f"   - {code}")
-            lines.append("")
-        
-        return lines
-    
     def _create_contextual_r001_message(self, generic_message: str) -> str:
         """Create contextual R001 message based on dominant visual type."""
         if "Tables:" in generic_message:
-            return "Too many tables on page - consider splitting the analysis into drill-through or summary pages"
+            return "Too many tables on page"
         if "Cards:" in generic_message:
-            return "Too many cards on page - reduce KPI count and group related metrics"
+            return "Too many cards on page"
         if "Charts:" in generic_message:
-            return "Too many charts on page - consolidate visuals or split the page by topic"
+            return "Too many charts on page"
         if "Slicers:" in generic_message:
-            return "Too many slicers on page - consolidate filters and move repeated filters to a dedicated panel"
+            return "Too many slicers on page"
         
-        return "Page design density exceeds recommended limits"
+        return "Page design density exceeds the configured limits"
     
     def _generate_footer(self) -> List[str]:
         """Generate report footer."""
