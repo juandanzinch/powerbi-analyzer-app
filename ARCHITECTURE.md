@@ -243,7 +243,9 @@ documentación técnica y de la extendida. Si un gráfico falla, se registra en
 ```
 
 `graphs/` contiene `relationship_graph.html`, `schema_distribution.html`,
-`datatype_distribution.html` y `measure_dependency.html`, todos interactivos. Ver la sección 6.
+`datatype_distribution.html` y `measure_dependency.html`, todos interactivos. El grafo de
+referencias (`measure_dependency.html`) incluye selectores por tipo (medidas, tablas, columnas) y
+por elemento, combinables en unión o intersección. Ver la sección 6.
 
 No todos los archivos son obligatorios para todos los proyectos: paginas,
 medidas o relaciones pueden producir resultados vacios o no generarse si falta el insumo.

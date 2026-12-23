@@ -2,6 +2,8 @@
 
 Features: zoom/pan, node search, neighbourhood highlight, detail panel,
 legend-based group filtering, optional isolated nodes and PNG export.
+When `selectors` is given, a filter bar adds kind checkboxes, one element
+dropdown per kind, and union/intersection combination of the chosen elements.
 """
 
 import importlib.util
@@ -69,12 +71,14 @@ def render_network_html(
     labels: Dict[str, str],
     edge_legend: Optional[List[Dict[str, Any]]] = None,
     options: Optional[Dict[str, Any]] = None,
+    selectors: Optional[Dict[str, List[Dict[str, str]]]] = None,
 ) -> str:
     """Write the interactive page.
 
-    nodes: {id:int, label, fullName, group, groupLabel, value, color:{background,border}, title, meta:[[k,v]], isolated}
+    nodes: {id:int, label, fullName, group, kind?, groupLabel, value, color:{background,border}, title, meta:[[k,v]], isolated}
     edges: {id:int, from, to, value?, label?, title, color:{color}, dashes?, arrows?, detail}
     labels: {incoming, outgoing, isolated}
+    selectors: {types: [{kind, label}], elements: [{id, kind, label}]}; node kind defaults to group.
     """
     opts = _merge(_BASE_OPTIONS, options or {})
     opts["layout"] = {"improvedLayout": len(nodes) <= 150, "randomSeed": 42}
@@ -86,6 +90,7 @@ def render_network_html(
         "stats": stats,
         "labels": labels,
         "options": opts,
+        "selectors": selectors,
     }
     # "</" escaped so user-controlled names cannot close the <script> block
     data = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
@@ -124,6 +129,9 @@ _TEMPLATE = r"""<!DOCTYPE html>
   .toolbar button { padding:6px 10px; border:1px solid #cbd5e1; background:#fff; border-radius:6px; cursor:pointer; font:inherit; }
   .toolbar button:hover { border-color:var(--accent); color:var(--accent); }
   .toolbar label { color:var(--muted); display:flex; gap:6px; align-items:center; cursor:pointer; }
+  .toolbar select { padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font:inherit; max-width:260px; background:#fff; }
+  .toolbar .lbl { color:var(--muted); font-weight:600; font-size:12px; }
+  [hidden] { display:none !important; }
   main { display:flex; height:calc(100vh - 104px); min-height:520px; }
   #graph { flex:1; position:relative; background:radial-gradient(circle at 1px 1px, #eef2f7 1px, transparent 0) 0 0/22px 22px; }
   aside { width:320px; border-left:1px solid var(--line); overflow:auto; padding:12px 14px; background:#fff; }
@@ -167,6 +175,15 @@ __VIS__
   <button id="export" type="button">Export PNG</button>
   <label id="isoWrap" hidden><input id="iso" type="checkbox"> <span id="isoLabel"></span></label>
 </div>
+<div class="toolbar" id="filters" hidden>
+  <span class="lbl">Tipos</span><span id="typeBoxes"></span>
+  <span id="elements"></span>
+  <span class="lbl">Combinar</span>
+  <label><input type="radio" name="combine" value="union" checked> Unión</label>
+  <label><input type="radio" name="combine" value="intersection"> Intersección</label>
+  <button id="clear" type="button">Limpiar filtros</button>
+  <span id="fstatus" class="lbl"></span>
+</div>
 <main>
   <div id="graph"><div id="loading">Computing layout…</div></div>
   <aside>
@@ -187,6 +204,13 @@ __VIS__
   const edges = new vis.DataSet(P.edges);
   const graph = document.getElementById('graph');
   const network = new vis.Network(graph, { nodes, edges }, P.options);
+  const adj = new Map();
+  P.edges.forEach(e => {
+    if (!adj.has(e.from)) adj.set(e.from, new Set());
+    if (!adj.has(e.to)) adj.set(e.to, new Set());
+    adj.get(e.from).add(e.to);
+    adj.get(e.to).add(e.from);
+  });
   let physicsOn = true, selected = null;
   if (!nodes.length) document.getElementById('loading').textContent = 'No connected nodes. Use the toggle above to show isolated nodes.';
 
@@ -218,8 +242,72 @@ __VIS__
     const g = el.dataset.group;
     hiddenGroups.has(g) ? hiddenGroups.delete(g) : hiddenGroups.add(g);
     el.classList.toggle('off', hiddenGroups.has(g));
-    nodes.update(nodes.get().map(n => ({ id: n.id, hidden: hiddenGroups.has(byId.get(n.id).group) })));
+    applyVisibility();
   }));
+
+  // Selectors (reference graph only): type checkboxes, element pickers and union/intersection.
+  // Element pickers work on the 1-hop neighbourhood, the same as the node highlight.
+  const SEL = P.selectors;
+  const kindOf = n => n.kind || n.group;
+  const kindBoxes = () => [...document.querySelectorAll('#typeBoxes input')];
+  function activeKinds() { return new Set(kindBoxes().filter(c => c.checked).map(c => c.value)); }
+  function pickedIds() {
+    return [...document.querySelectorAll('#elements select:not(:disabled)')]
+      .flatMap(s => [...s.selectedOptions].map(o => Number(o.value)));
+  }
+  function visibleSet(picked) {
+    if (!picked.length) return null;
+    const combine = document.querySelector('input[name=combine]:checked').value;
+    const around = picked.map(id => adj.get(id) || new Set());
+    const shared = combine === 'intersection'
+      ? around.reduce((a, b) => new Set([...a].filter(x => b.has(x))))
+      : new Set(around.flatMap(s => [...s]));
+    return new Set([...picked, ...shared]);
+  }
+  function applyVisibility() {
+    const kinds = SEL ? activeKinds() : null;
+    if (SEL) document.querySelectorAll('#elements select').forEach(s => { s.disabled = !kinds.has(s.dataset.kind); });
+    const allowed = SEL ? visibleSet(pickedIds()) : null;
+    const updates = P.nodes.filter(n => nodes.get(n.id)).map(n => ({
+      id: n.id,
+      hidden: Boolean(hiddenGroups.has(n.group) || (kinds && !kinds.has(kindOf(n))) || (allowed && !allowed.has(n.id))),
+    }));
+    nodes.update(updates);
+    const hidden = new Map(updates.map(u => [u.id, u.hidden]));
+    edges.update(P.edges.map(e => ({ id: e.id, hidden: !!(hidden.get(e.from) || hidden.get(e.to)) })));
+    if (SEL) {
+      const shown = updates.filter(u => !u.hidden).length;
+      document.getElementById('fstatus').textContent = `${shown} / ${updates.length} nodos visibles`;
+    }
+  }
+  if (SEL) {
+    document.getElementById('filters').hidden = false;
+    document.getElementById('typeBoxes').innerHTML = SEL.types.map(t =>
+      `<label><input type="checkbox" value="${esc(t.kind)}" checked> ${esc(t.label)}</label>`).join('');
+    document.getElementById('elements').innerHTML = SEL.types
+      .filter(t => SEL.elements.some(e => e.kind === t.kind))
+      .map(t => `<label>${esc(t.label)} <select multiple size="3" data-kind="${esc(t.kind)}" title="Ctrl/Cmd + clic para varios">` +
+        SEL.elements.filter(e => e.kind === t.kind).map(e => `<option value="${e.id}">${esc(e.label)}</option>`).join('') +
+        '</select></label>').join('');
+    kindBoxes().forEach(c => c.addEventListener('change', applyVisibility));
+    document.querySelectorAll('input[name=combine]').forEach(r => r.addEventListener('change', applyVisibility));
+    document.querySelectorAll('#elements select').forEach(s => s.addEventListener('change', () => {
+      // Picking an isolated element needs its node in the graph, so switch the toggle on first
+      const iso = document.getElementById('iso');
+      if (pickedIds().some(id => !nodes.get(id)) && iso && !iso.checked) {
+        iso.checked = true;
+        iso.dispatchEvent(new Event('change'));
+      }
+      applyVisibility();
+    }));
+    document.getElementById('clear').addEventListener('click', () => {
+      kindBoxes().forEach(c => { c.checked = true; });
+      document.querySelectorAll('#elements select option').forEach(o => { o.selected = false; });
+      document.querySelector('input[name=combine][value=union]').checked = true;
+      applyVisibility();
+    });
+    applyVisibility();
+  }
 
   // Isolated nodes toggle
   const isolated = P.nodes.filter(n => n.isolated);
@@ -228,12 +316,14 @@ __VIS__
     document.getElementById('isoLabel').textContent = `${P.labels.isolated} (${isolated.length})`;
     document.getElementById('iso').addEventListener('change', ev => {
       if (ev.target.checked) {
-        nodes.add(isolated.map(n => ({ ...n, hidden: hiddenGroups.has(n.group) })));
+        nodes.add(isolated.map(n => ({ ...n })));
+        applyVisibility();
         setPhysics(true);
         network.stabilize(200);
         network.once('stabilized', () => { setPhysics(false); network.fit({ animation: true }); });
       } else {
         nodes.remove(isolated.map(n => n.id));
+        applyVisibility();
       }
     });
   }

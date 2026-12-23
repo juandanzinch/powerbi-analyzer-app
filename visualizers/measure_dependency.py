@@ -125,6 +125,7 @@ class MeasureReferenceBuilder:
                 "id": ids[("measure", name)],
                 "label": name,
                 "fullName": name,
+                "kind": "measure",
                 "group": role,
                 "groupLabel": label,
                 "value": max(1, times),
@@ -155,6 +156,7 @@ class MeasureReferenceBuilder:
                 "id": ids[("table", t)],
                 "label": style.short_table_name(t, 26),
                 "fullName": t,
+                "kind": "table",
                 "group": "TABLE",
                 "groupLabel": "Table",
                 "value": max(1, uses),
@@ -171,6 +173,7 @@ class MeasureReferenceBuilder:
                 "id": ids[("column", t, c)],
                 "label": c,
                 "fullName": f"{t}[{c}]",
+                "kind": "column",
                 "group": "COLUMN",
                 "groupLabel": "Column",
                 "value": max(1, uses),
@@ -226,6 +229,13 @@ class MeasureReferenceBuilder:
             {"group": "TABLE", "label": "Table", "color": _TABLE_COLOR, "count": len(self.table_uses)},
             {"group": "COLUMN", "label": "Column", "color": _COLUMN_COLOR, "count": len(self.column_uses)},
         ]
+        selectors = {
+            "types": [{"kind": "measure", "label": "Medidas"}, {"kind": "table", "label": "Tablas"},
+                      {"kind": "column", "label": "Columnas"}],
+            "elements": sorted(
+                ({"id": n["id"], "kind": n["kind"], "label": n["fullName"]} for n in nodes),
+                key=lambda e: e["label"].lower()),
+        }
         edge_legend = [
             {"label": "Measure → measure (width = occurrences)", "color": "#64748b"},
             {"label": "Measure → table", "color": _TABLE_COLOR},
@@ -244,6 +254,7 @@ class MeasureReferenceBuilder:
             edge_legend=edge_legend,
             stats=stats,
             labels={"incoming": "Referenced by", "outgoing": "References", "isolated": "Show isolated measures"},
+            selectors=selectors,
             options={
                 "edges": {"smooth": {"enabled": False}, "arrows": {"to": {"enabled": True, "scaleFactor": 0.4}}},
                 "physics": {"forceAtlas2Based": {"springLength": 90, "gravitationalConstant": -55},
