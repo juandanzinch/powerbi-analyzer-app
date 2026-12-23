@@ -1,6 +1,6 @@
 # Documentation Structure Reference
 
-## 📄 File 1: TECHNICAL_DOCUMENTATION.pdf
+## 📄 File 1: TECHNICAL_DOCUMENTATION.md
 **Purpose:** Executive summary - concise and to the point  
 **Audience:** Managers, stakeholders, quick reference  
 **Length:** 5-15 pages
@@ -39,7 +39,7 @@
 
 ---
 
-## 📊 File 2: powerbi_analysis_TIMESTAMP.pdf
+## 📊 File 2: powerbi_analysis_TIMESTAMP.md
 **Purpose:** Comprehensive analysis - deep dive  
 **Audience:** Data analysts, modelers, architects  
 **Length:** 20-50 pages
@@ -51,14 +51,6 @@
 ├── Executive Overview
 │   ├── Model Statistics
 │   └── Table Distribution
-│
-├── Model Complexity Analysis
-│   ├── Visual Representations
-│   ├── relationship_graph.png
-│   ├── schema_distribution.png
-│   ├── complexity_heatmap.png
-│   ├── datatype_distribution.png
-│   └── measure_dependency.png
 │
 ├── Tables Summary
 │   └── Table | Columns | Measures | Data Types
@@ -97,9 +89,8 @@
 
 ### Content Type:
 ✅ Detailed tables  
-✅ 5 embedded charts/graphs  
 ✅ Complete statistics  
-✅ Professional styling  
+✅ Copy/paste ready  
 ✅ Ready for archival/sharing
 
 ---
@@ -109,7 +100,6 @@
 | Aspect | TECHNICAL_DOCUMENTATION | powerbi_analysis |
 |--------|-------------------------|------------------|
 | **Length** | 5-15 pages | 20-50 pages |
-| **Gráficas** | No | Yes (5 charts) |
 | **Detail Level** | Executive | Complete |
 | **Use Case** | Quick reference | Deep analysis |
 | **Copy-paste** | ✅ Yes | ✅ Yes |
@@ -175,29 +165,17 @@ Complete column inventory:
 
 ---
 
-## 🎨 PDF Styling
-
-Both PDFs include professional styling:
-
-- **Header:** Power BI blue (#1f4788)
-- **Fonts:** Segoe UI, professional sans-serif
-- **Tables:** Striped rows, clear headers
-- **Spacing:** Generous margins and padding
-- **Images:** Embedded with proper sizing
-- **Page Breaks:** Automatic between major sections
-
 ---
 
 ## 💾 File Format
 
+Todos los documentos se generan en Markdown, listos para copiar y pegar en Confluence o para versionar en Git.
+
 | Document | Format | Editable | Shareable | Size |
 |----------|--------|----------|-----------|------|
 | TECHNICAL_DOCUMENTATION.md | Markdown | ✅ Yes | ✅ GitHub-ready | Small |
-| TECHNICAL_DOCUMENTATION.pdf | PDF | ❌ No* | ✅ Optimal | Small |
 | powerbi_analysis_*.md | Markdown | ✅ Yes | ✅ GitHub-ready | Medium |
-| powerbi_analysis_*.pdf | PDF | ❌ No* | ✅ Optimal | Large |
-
-*PDF can be edited with specialized tools (not recommended)
+| compliance_report.md | Markdown | ✅ Yes | ✅ GitHub-ready | Small |
 
 ---
 
@@ -205,7 +183,7 @@ Both PDFs include professional styling:
 
 1. Run the analysis: `python main.py ../RecursosFuente/OnlineBaseline.pbip`
 2. Check the generated files in `reports/project-name/`
-3. Open the PDF files to review
+3. Open the Markdown files to review
 4. Share or archive as needed
 
 ---

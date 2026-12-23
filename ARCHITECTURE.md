@@ -2,26 +2,27 @@
 
 ## 1. Objetivo
 
-El proyecto es una Databricks App de Streamlit para analizar proyectos de
-Power BI en formato `.pbip` o `.SemanticModel`. El sistema transforma TMDL y
-la definicion del reporte en artefactos JSON, aplica validacion y scoring,
-genera documentacion y produce visualizaciones para inspeccion interactiva.
+El proyecto es una aplicacion de Streamlit para documentar modelos semanticos
+de Power BI en formato `.pbip` o `.SemanticModel`. El sistema transforma TMDL y
+la definicion del reporte en artefactos JSON, aplica validacion y scoring, y
+genera documentacion en Markdown y una vista previa del modelo.
 
 La arquitectura tiene dos entradas:
 
-1. `app.py`: flujo principal de la App, orientado a usuarios y cargas ZIP.
+1. `app.py`: vista previa en una sola pagina, orientada a usuarios y cargas ZIP.
 2. `main.py`: flujo CLI/local compatible con ejecuciones automatizadas.
 
-Ambas entradas reutilizan parsers, scoring, generadores de reportes y
-visualizadores. `app.py` agrega capacidades de plataforma: manejo temporal de
-archivos, seguridad del ZIP, progreso, session state y descarga.
+Ambas entradas reutilizan `pipeline.py`, parsers, scoring e insights. `app.py`
+agrega capacidades de plataforma: manejo temporal de archivos, seguridad del
+ZIP, progreso, session state y descarga.
 
 ## 2. Estructura del repositorio
 
 ```text
-databricks/
+powerbi-analyzer-app/
 |-- app.py
 |-- main.py
+|-- pipeline.py
 |-- app.yaml
 |-- databricks.yml
 |-- requirements.txt
@@ -52,25 +53,20 @@ databricks/
 |       |-- dax.py
 |       |-- report.py
 |       `-- governance.py
+|-- insights/
+|   |-- indicators.py
+|   `-- executive_report.py
 |-- report/
 |   |-- base_documentation_generator.py
 |   |-- technical_documentation_generator.py
 |   |-- extended_documentation_generator.py
 |   `-- compliance_report_generator.py
-|-- visualizers/
-|   |-- relationship_graph.py
-|   |-- measure_dependency.py
-|   |-- complexity_heatmap.py
-|   |-- schema_distribution.py
-|   `-- datatype_distribution.py
-`-- scripts/
-    |-- ollama_client.py
-    `-- ollama_generator.py
+`-- enrichment/
+    `-- llm_classifier.py
 ```
 
-Los directorios `reports/`, `data/` y `graphs/` no son fuentes del
-repositorio: se crean bajo un directorio temporal en la App o bajo el
-directorio actual en el modo CLI.
+Los directorios `reports/` y `data/` no son fuentes del repositorio: se crean
+bajo un directorio temporal en la App o bajo el directorio actual en el modo CLI.
 
 ## 3. Entrada y ciclo de vida
 
@@ -97,13 +93,13 @@ get_pbip_projects()
         v
 run_pipeline() por proyecto
         |
-        +--> resultados en tmp/reports/<ProjectName>/
-        +--> ZIP de descarga en disco
+        +--> resultados en tmp/reports/<ProjectName>/ y tmp/data/<ProjectName>/
         `--> session_state["results"]
 ```
 
 La entrada ZIP se escribe por bloques de 8 MB para no cargarla completa en
-memoria. El ZIP de salida tambien se crea en disco. Los directorios temporales
+memoria. Los documentos se descargan en Markdown desde la vista previa, sin
+ZIP de salida. Los directorios temporales
 activos se registran y se limpian al reemplazar un analisis, al fallar una
 ejecucion o mediante `atexit`.
 
@@ -145,7 +141,7 @@ El orden efectivo en `run_pipeline()` es:
 relationships -> pages -> measures -> tables -> references
              -> column usage -> model structure -> datasources
              -> power query + storage -> lineage
-             -> classifications -> scoring -> docs -> visualizations
+             -> classifications -> scoring -> docs
 ```
 
 Esto permite que medidas conozcan el uso en paginas y que tablas se
@@ -164,7 +160,7 @@ frente al material TMDL. Registra:
 - `V-006`: baja proporcion de archivos TMDL convertidos en tablas.
 
 El resultado `ParseValidation` conserva confiabilidad, conteos de entrada,
-issues y severidades. La UI lo presenta en Summary.
+issues y severidades. La UI lo presenta en la sección Resumen.
 
 ## 5. Scoring
 
@@ -195,32 +191,16 @@ Los generadores implementan un patron comun mediante
 
 - `TechnicalDocumentationGenerator`: resumen tecnico y estadisticas.
 - `ExtendedDocumentationGenerator`: analisis amplio, clasificaciones,
-  relaciones, medidas, columnas y visualizaciones.
+  relaciones, medidas, columnas y estadísticas de uso de columnas.
 - `ComplianceReportGenerator`: interpreta score, reglas e issues para generar
   el reporte de cumplimiento.
 
-Todos escriben Markdown bajo `reports/` del proyecto. La App carga el resumen
-y el analisis extendido en la pestaña Documentation, y muestra el reporte de
-cumplimiento en Compliance.
+Todos escriben Markdown bajo `reports/` del proyecto. `insights/executive_report.py`
+genera el resumen ejecutivo (solo Markdown, sin acciones ni priorizaciones). La
+App muestra el resumen, el analisis y el reporte de cumplimiento en la vista
+previa, y ofrece cada documento para descarga.
 
-## 7. Visualizadores
-
-Los visualizadores consumen JSON ya generados y no parsean TMDL directamente:
-
-| Modulo | Artefactos | Uso |
-| --- | --- | --- |
-| `relationship_graph.py` | PNG + HTML | Topologia de tablas y relaciones (sentido del filtro, riesgos) |
-| `measure_dependency.py` | PNG + HTML | Red ponderada de referencias entre medidas |
-| `complexity_heatmap.py` | PNG | Perfil de complejidad/performance por tabla (percentiles) |
-| `schema_distribution.py` | PNG | Tablas, columnas y confianza por rol |
-| `datatype_distribution.py` | PNG | Mezcla de tipos de datos del modelo y por tabla |
-| `style.py` / `network_html.py` | — | Estilo comun y plantilla interactiva (vis-network) |
-
-La importacion se protege con `VISUALIZERS_AVAILABLE`. Si una dependencia
-grafica no esta instalada, la App conserva el analisis y muestra un aviso en
-lugar de abortar toda la ejecucion.
-
-## 8. Contratos de salida
+## 7. Contratos de salida
 
 ```text
 <output_base>/<ProjectName>/
@@ -239,55 +219,43 @@ lugar de abortar toda la ejecucion.
 |   |-- model_structure.json
 |   |-- unused_measures.json
 |   `-- scoring_result.json
-|-- reports/
-|   |-- TECHNICAL_DOCUMENTATION.md
-|   |-- powerbi_analysis_<timestamp>.md
-|   `-- compliance_report.md
-`-- graphs/
-    |-- relationship_graph.png
-    |-- relationship_graph.html
-    |-- measure_dependency.png
-    |-- measure_dependency.html
-    |-- complexity_heatmap.png
-    |-- schema_distribution.png
-    `-- datatype_distribution.png
+`-- reports/
+    |-- TECHNICAL_DOCUMENTATION.md
+    |-- powerbi_analysis_<timestamp>.md
+    `-- compliance_report.md
 ```
 
 No todos los archivos son obligatorios para todos los proyectos: paginas,
-medidas, relaciones o visualizadores pueden producir resultados vacios o no
-generarse si falta el insumo.
+medidas o relaciones pueden producir resultados vacios o no generarse si falta el insumo.
 
-## 9. Interfaz Streamlit
+## 8. Interfaz Streamlit
 
-`main()` configura pagina, titulo, carga y boton de analisis. Tras ejecutar
-`_run_analysis()`, `_render_results()` selecciona proyecto y expone:
+`app.py` es una unica pagina de documentacion. Tras ejecutar `_run_analysis()`,
+`_render_results()` muestra las secciones en este orden:
 
 ```text
-Summary
-Tables
-Relationships
-Measures
-Visualizations
-Compliance
-Documentation
+Resumen
+Origen de los datos
+Tablas
+Relaciones
+Medidas
+Uso y dependencias
+Estructura del modelo
+Cumplimiento
+Documentacion
 ```
 
-La App mantiene los resultados en `st.session_state` para permitir cambiar de
-pestana y descargar sin repetir el parseo. Si se inicia un nuevo analisis, se
-elimina el directorio temporal anterior.
+La App mantiene los resultados en `st.session_state` para no repetir el parseo
+al interactuar con la pagina. Si se inicia un nuevo analisis, se elimina el
+directorio temporal anterior.
 
-## 10. CLI y utilidades externas
+## 9. CLI y utilidades
 
 `main.py` es un orquestador local que recibe una ruta a un modelo o carpeta,
-ejecuta el mismo nucleo y escribe resultados persistentes en
-`Path.cwd()/reports`. No implementa la carga ZIP ni la UI.
+ejecuta el mismo nucleo (`pipeline.py`) y escribe resultados persistentes en
+`Path.cwd()/data` y `Path.cwd()/reports`. No implementa la carga ZIP ni la UI.
 
-Los scripts de Ollama son un flujo externo de enriquecimiento. Cargan los JSON
-existentes y generan analisis EDA, optimizacion DAX, rendimiento y calidad
-mediante un servidor local. No se importan desde `app.py` y no son necesarios
-para el scoring o la documentacion base.
-
-## 11. Configuracion y despliegue
+## 10. Configuracion y despliegue
 
 - `app.yaml` define el comando Streamlit, puerto, direccion y limite de carga.
 - `databricks.yml` define el bundle `Programación` y el target `dev`.
@@ -299,18 +267,18 @@ Para un entorno productivo se deben definir explicitamente targets adicionales
 en `databricks.yml`, revisar el limite de carga y decidir una estrategia de
 persistencia si se necesita conservar resultados entre sesiones.
 
-## 12. Principios de diseno
+## 11. Principios de diseno
 
 1. **Separacion de responsabilidades**: parseo, validacion, scoring, reportes
-   y visualizacion son modulos independientes.
+   e insights son modulos independientes.
 2. **Contratos JSON**: los resultados intermedios desacoplan parsers de
-   scoring, reportes y graficas.
+   scoring y reportes.
 3. **Fail-safe en la entrada**: el ZIP se valida y se extrae de forma
    selectiva antes de procesarse.
 4. **Analisis no persistente por defecto**: la App reduce la retencion de
    datos del usuario usando directorios temporales.
-5. **Degradacion controlada**: la falta de graficas no invalida los resultados
-   de parseo y scoring.
+5. **Degradacion controlada**: un fallo de scoring o de un generador de
+   documentacion no invalida los resultados de parseo.
 6. **Reglas configurables**: umbrales de scoring viven en YAML y no en el
    codigo de cada dimension.
 

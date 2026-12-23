@@ -4,7 +4,6 @@ Extended Documentation Generator.
 
 Produces: powerbi_analysis_TIMESTAMP.md (comprehensive analysis)
 - Executive overview with statistics
-- Model complexity analysis with charts
 - Tables summary and classifications
 - Detailed relationships analysis
 - Model structure, property coverage and structural findings
@@ -49,7 +48,6 @@ class ExtendedDocumentationGenerator(BaseDocumentationGenerator):
         doc.extend(self._section_header())
         doc.extend(self._section_toc())
         doc.extend(self._section_executive_overview())
-        doc.extend(self._section_model_complexity())
         doc.extend(self._section_tables_summary())
         doc.extend(self._section_detailed_classifications())
         doc.extend(self._section_relationships_analysis())
@@ -80,18 +78,17 @@ class ExtendedDocumentationGenerator(BaseDocumentationGenerator):
         return [
             "## Table of Contents",
             "1. [Executive Overview](#executive-overview)",
-            "2. [Model Complexity Analysis](#model-complexity-analysis)",
-            "3. [Tables Summary](#tables-summary)",
-            "4. [Detailed Table Classifications](#detailed-table-classifications)",
-            "5. [Relationships Analysis](#relationships-analysis)",
-            "6. [Model Structure](#model-structure)",
-            "7. [Measures Overview](#measures-overview)",
-            "8. [Column and Measure References](#column-and-measure-references)",
-            "9. [Data Sources and Lineage](#data-sources-and-lineage)",
-            "10. [Columns Details](#columns-details)",
-            "11. [Report Pages](#report-pages)",
-            "12. [Table Column Usage](#table-column-usage)",
-            "13. [Data Quality](#data-quality)",
+            "2. [Tables Summary](#tables-summary)",
+            "3. [Detailed Table Classifications](#detailed-table-classifications)",
+            "4. [Relationships Analysis](#relationships-analysis)",
+            "5. [Model Structure](#model-structure)",
+            "6. [Measures Overview](#measures-overview)",
+            "7. [Column and Measure References](#column-and-measure-references)",
+            "8. [Data Sources and Lineage](#data-sources-and-lineage)",
+            "9. [Columns Details](#columns-details)",
+            "10. [Report Pages](#report-pages)",
+            "11. [Table Column Usage](#table-column-usage)",
+            "12. [Data Quality](#data-quality)",
             ""
         ]
 
@@ -146,27 +143,6 @@ class ExtendedDocumentationGenerator(BaseDocumentationGenerator):
             f"- **Unused Columns:** {usage_summary.get('total_unused', 0)}",
             ""
         ]
-
-    def _section_model_complexity(self) -> list[str]:
-        """Model complexity analysis section."""
-        lines = ["---", "## Model Complexity Analysis", "", "### Visual Representations", ""]
-
-        charts = [
-            ("relationship_graph.png", "Relationship Diagram"),
-            ("schema_distribution.png", "Schema Distribution"),
-            ("complexity_heatmap.png", "Complexity & Performance Profile"),
-            ("datatype_distribution.png", "Column Data Types"),
-            ("measure_dependency.png", "Measure Reference Network"),
-        ]
-
-        for chart_file, chart_title in charts:
-            chart_path = self.paths.graphs_dir / chart_file
-            if chart_path.exists():
-                lines.append(f"#### {chart_title}")
-                lines.append(f"![{chart_title}](../graphs/{chart_file})")
-                lines.append("")
-
-        return lines
 
     def _section_tables_summary(self) -> list[str]:
         """Tables summary section."""

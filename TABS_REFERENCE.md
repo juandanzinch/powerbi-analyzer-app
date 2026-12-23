@@ -1,8 +1,9 @@
-# Power BI Project Analyzer — Referencia de pestañas
+# Power BI Project Analyzer — Referencia de la vista previa
 
-Documentación técnica de cada sub-página (pestaña) que genera la aplicación
-al analizar un proyecto Power BI. Se describe qué muestra, de dónde viene
-la información, qué significa cada campo y cómo interpretar los resultados.
+Documentación de cada sección de la vista previa que genera la aplicación
+al analizar un proyecto Power BI (`.pbip` / `.SemanticModel`). Se describe qué
+muestra, de dónde viene la información, qué significa cada campo y cómo
+interpretar los resultados.
 
 > **Nota sobre el alcance del análisis.** Todo el análisis es *estructural*:
 se basa exclusivamente en las definiciones TMDL y en los archivos de reporte
@@ -14,33 +15,33 @@ son señales de definición que convienen revisar.
 
 ## Índice
 
-1. [Summary](#1-summary)
-2. [Tables](#2-tables)
-3. [Model Structure](#3-model-structure)
-4. [Relationships](#4-relationships)
-5. [Measures](#5-measures)
-6. [References](#6-references)
-7. [Visualizations](#7-visualizations)
-8. [Compliance](#8-compliance)
-9. [Documentation](#9-documentation)
+1. [Resumen](#1-resumen)
+2. [Origen de los datos](#2-origen-de-los-datos)
+3. [Tablas](#3-tablas)
+4. [Relaciones](#4-relaciones)
+5. [Medidas](#5-medidas)
+6. [Uso y dependencias](#6-uso-y-dependencias)
+7. [Estructura del modelo](#7-estructura-del-modelo)
+8. [Cumplimiento](#8-cumplimiento)
+9. [Documentación](#9-documentación)
 
 ---
 
-## 1. Summary
+## 1. Resumen
 
 **Propósito:** visión ejecutiva del estado de salud del modelo semántico.
-Es la primera pantalla que ve el usuario tras completar el análisis.
+Es la primera sección de la vista previa.
 
-### 1.1 Score y Grade global
+### 1.1 Puntuación y nota global
 
 | Elemento | Descripción |
 | --- | --- |
-| **Grade** | Calificación de A a F derivada del score global (0–100). Colores: verde (A/B), naranja (C), rojo (D/F). |
-| **Score** | Promedio ponderado de las cuatro dimensiones de scoring (ver sección [Compliance](#8-compliance)). |
+| **Nota** | Calificación de A a F derivada de la puntuación global (0–100). |
+| **Puntuación** | Promedio ponderado de las cuatro dimensiones de scoring (ver sección [Cumplimiento](#8-cumplimiento)). |
 
-Escala de grades:
+Escala de notas:
 
-| Rango | Grade |
+| Rango | Nota |
 | --- | --- |
 | 90–100 | A |
 | 80–89 | B |
@@ -54,27 +55,51 @@ Cuatro KPIs en línea:
 
 | KPI | Fuente | Qué mide |
 | --- | --- | --- |
-| **Tables** | `tables.json` | Cantidad total de tablas del modelo semántico (incluye tablas auto date/time). |
-| **Relationships** | `relationships.json` | Relaciones definidas entre tablas. |
-| **Measures** | `measures.json` | Medidas DAX del modelo. |
-| **Pages** | `pages.json` | Páginas del reporte Power BI (solo si el ZIP incluye `*.Report/`). |
+| **Tablas** | `tables.json` | Cantidad total de tablas del modelo semántico (incluye tablas auto date/time). |
+| **Relaciones** | `relationships.json` | Relaciones definidas entre tablas. |
+| **Medidas** | `measures.json` | Medidas DAX del modelo. |
+| **Páginas** | `pages.json` | Páginas del reporte (solo si el proyecto incluye la carpeta `*.Report/`). |
 
-### 1.3 Conteo de issues
+### 1.3 Dimensiones y conteo de issues
 
-Tres métricas adicionales (visibles solo si el scoring fue exitoso):
+Una tarjeta por dimensión de scoring, con su semáforo y su puntuación
+(ver [Cumplimiento](#8-cumplimiento)). Además, tres métricas (visibles solo
+si el scoring fue exitoso):
 
 | Métrica | Significado |
 | --- | --- |
-| **Critical Issues** | Problemas severos que bloquean deployment o afectan la confiabilidad (ej. sin relaciones con varias tablas, FILTER sobre tabla completa). |
-| **Warnings** | Problemas que deben resolverse antes del siguiente sprint (ej. tablas aisladas, medidas sin formato). |
-| **Info** | Mejoras recomendadas de bajo impacto inmediato (ej. sugerencias de naming). |
+| **Críticos** | Problemas severos que bloquean deployment o afectan la confiabilidad (ej. sin relaciones con varias tablas, FILTER sobre tabla completa). |
+| **Avisos** | Problemas que deben resolverse antes del siguiente sprint (ej. tablas aisladas, medidas sin formato). |
+| **Informativos** | Mejoras recomendadas de bajo impacto inmediato (ej. sugerencias de naming). |
 
-### 1.4 Parse Validation
+### 1.4 Indicadores clave
 
-Sección condicional que aparece cuando `parsers/validation.py` detecta
-anomalías entre el material TMDL y los resultados parseados. Si la
-validación no es confiable, se muestra un banner rojo indicando que el
-score puede no ser preciso.
+Porcentajes de calidad del modelo. Cada indicador muestra cuántos elementos
+cumplen sobre el total y un semáforo: verde (≥ 80 %), ámbar (50–79 %) o
+rojo (< 50 %). Solo aparecen los indicadores que tienen datos.
+
+| Indicador | Qué mide |
+| --- | --- |
+| **Columnas en uso** | Columnas (sin auto date/time) usadas por un visual, una medida, una relación u otra parte del modelo. |
+| **Medidas en uso** | Medidas que aparecen en el informe o que usan otras medidas. |
+| **Medidas con formato de número** | Medidas con formato definido (%, moneda, decimales). |
+| **Medidas con descripción** | Medidas con descripción, que aparece como ayuda en la lista de campos. |
+| **Tablas conectadas al modelo** | Tablas de datos con al menos una relación. Solo si hay más de una tabla. |
+| **Tablas con origen identificado** | Tablas para las que se sabe de qué sistema y objeto vienen los datos. |
+| **Campos del informe que funcionan** | Campos de visuales, filtros y marcadores que apuntan a algo que existe en el modelo. Solo si hay páginas. |
+
+### 1.5 Clasificación de tablas con IA
+
+Si la clasificación con IA está activa, se indica cuántas tablas dudosas se
+han clasificado con IA y con qué modelo. Si no, se indica que todas las
+tablas se han clasificado por reglas con confianza suficiente.
+
+### 1.6 Avisos de lectura de los archivos
+
+Desplegable que aparece cuando `parsers/validation.py` detecta anomalías
+entre el material TMDL y los resultados parseados. Si la validación no es
+fiable, se muestra un aviso de error indicando que la puntuación puede no
+ser precisa.
 
 Códigos de validación:
 
@@ -89,12 +114,71 @@ Códigos de validación:
 
 ---
 
-## 2. Tables
+## 2. Origen de los datos
+
+**Propósito:** de dónde vienen los datos del modelo: sistemas y objetos de
+origen, consultas de Power Query, parámetros, modos de almacenamiento e
+impacto de cada origen en el informe.
+
+Fuentes: `lineage`, `power_query` y `storage` (generados por los parsers de
+linaje, Power Query y almacenamiento).
+
+El análisis es *estructural*: el linaje se deduce del código M, de las
+particiones, del DAX y de los archivos del informe. No se conecta a los
+orígenes. Cada enlace tiene una confianza: **declarada** (archivos del modelo
+e informe), **analizada** (texto M o SQL) o **inferida** (coincidencia de
+nombres de columna).
+
+### 2.1 Resumen de linaje
+
+| KPI | Descripción |
+| --- | --- |
+| **Sistemas de origen** | Sistemas de origen distintos detectados. |
+| **Objetos de origen** | Tablas, vistas o archivos de origen. El tooltip indica cuántos llegan a un visual, página o marcador. |
+| **Tablas con origen** | Tablas con origen identificado sobre el total de tablas. |
+| **Columnas enlazadas a una columna de origen** | Solo fuentes de base de datos. Coincidencia por nombre de columna (inferida). |
+
+### 2.2 Parámetros de Power Query
+
+Tabla con nombre, tipo, valor actual y las consultas que lo usan.
+
+### 2.3 Objetos de origen y su impacto en el informe
+
+Una fila por objeto de origen: sistema, tipo, consultas, tablas, medidas,
+visuales, páginas y si llega al informe.
+
+### 2.4 Tablas y su origen
+
+Una fila por tabla: modo de almacenamiento, objetos de origen, consultas,
+parámetros, tablas de las que se alimenta en DAX, visuales y páginas.
+
+Desplegable **Limitaciones del linaje** con las limitaciones del análisis.
+
+### 2.5 Power Query (desplegable)
+
+- **Métricas:** consultas, pasos aplicados, consultas con *query folding* y
+  consultas con riesgos de folding.
+- **Hallazgos:** código, severidad, consulta, paso, detalle y cómo corregirlo.
+- **Consultas:** rol, grupo, fuentes, número de pasos y referencias.
+- **Pasos aplicados:** al elegir una consulta, sus pasos en orden y las
+  columnas renombradas, añadidas o expandidas.
+
+### 2.6 Modos de almacenamiento (desplegable)
+
+- **Métricas:** modo por defecto, si es un modelo compuesto, tablas de
+  agregación y tablas con actualización incremental.
+- **Hallazgos:** código, severidad, tabla, detalle y cómo corregirlo.
+- **Tablas:** modo de almacenamiento, particiones, fuentes, agregación y
+  actualización incremental de cada tabla.
+
+---
+
+## 3. Tablas
 
 **Propósito:** inventario completo de tablas del modelo semántico con su
 clasificación, composición y estado de uso.
 
-### 2.1 Tabla principal
+### 3.1 Tabla principal
 
 | Columna | Fuente | Descripción |
 | --- | --- | --- |
@@ -112,23 +196,146 @@ clasificación, composición y estado de uso.
 | **Hierarchies** | `tables.json` → `hierarchy_count` | Jerarquías de usuario definidas en esta tabla. |
 | **Description** | `tables.json` → `description` | Descripción de la tabla (del TMDL, campo `///`). |
 
-### 2.2 Filtro de auto date/time
+### 3.2 Filtro de auto date/time
 
 Checkbox activado por defecto que oculta las tablas `LocalDateTable_*` y
 `DateTableTemplate_*`. Estas tablas son generadas automáticamente por
 Power BI cuando "Auto date/time" está habilitado y típicamente no son
 relevantes para el análisis del modelo de negocio.
 
-### 2.3 Nota al pie
+### 3.3 Nota al pie
 
 > "**Role (inferred)** is a heuristic classification (fact, dimension…).
 > **Definition** is how the table is declared in TMDL (partition source,
 > calculation group, field parameter). Column usage comes from the
-> References tab."
+> Uso y dependencias section."
 
 ---
 
-## 3. Model Structure
+## 4. Relaciones
+
+**Propósito:** vista tabular de todas las relaciones entre tablas del
+modelo semántico.
+
+Fuente: `relationships.json` (generado por `parse_relationships.py`).
+
+### 4.1 Tabla de relaciones
+
+| Columna | Descripción |
+| --- | --- |
+| **From** | Tabla de origen de la relación (lado "muchos" en M:1). |
+| **Column (from)** | Columna clave en la tabla de origen. |
+| **To** | Tabla de destino (lado "uno" en M:1). |
+| **Column (to)** | Columna clave en la tabla de destino. |
+| **Cardinality** | Tipo de relación: `M:1` (many-to-one), `1:1` (one-to-one), `M:M` (many-to-many). |
+| **Active** | `Yes` si la relación está activa; `No` si es inactiva (requiere `USERELATIONSHIP()` para activarse). |
+
+---
+
+## 5. Medidas
+
+**Propósito:** catálogo completo de medidas DAX del modelo con su rol,
+complejidad, uso y formato.
+
+Fuente: `measures.json` (generado por `parse_measures.py` + enriquecido
+por `parse_references.py`).
+
+### 5.1 Tabla de medidas
+
+| Columna | Fuente | Descripción |
+| --- | --- | --- |
+| **Measure** | `name` | Nombre de la medida DAX. |
+| **Table** | `table` | Tabla propietaria de la medida. |
+| **Usage status** | `usage_status` | Estado de uso determinado por el análisis de referencias (ver sección [Uso y dependencias](#6-uso-y-dependencias)). Valores: `REPORT`, `INDIRECT`, `MODEL_ONLY`, `UNUSED`. |
+| **Role** | `architectural_role` | Rol arquitectónico en la cadena de dependencias: `FOUNDATION` (base, sin dependencias), `BASE` (pocas dependencias), `INTERMEDIATE` (conecta capas), `LEAF` (terminal, usada en visuales). |
+| **Complexity** | `complexity_score` | Score de complejidad (1–10) calculado por `dax_lexer.py`. Factores: número de funciones, profundidad de anidación, cantidad de referencias, uso de iteradores, variables y patrones avanzados. |
+| **Referenced by** | `dependents_count` | Cuántas otras medidas dependen de esta medida. |
+| **References** | `dependencies` (longitud) | A cuántas otras medidas referencia esta medida en su expresión. |
+| **Visuals affected** | `blast_radius.visuals` | Número de visuales del reporte que se afectarían si esta medida cambia (impacto transitivo). |
+| **Format string** | `has_format` / `has_dynamic_format_string` | `Yes` si tiene `formatString` explícito, `Dynamic` si usa `formatString` dinámico, `No` si no tiene formato definido. |
+
+### 5.2 Notas al pie
+
+> **Usage status** and **Visuals affected** are explained in the
+> **Uso y dependencias** section.
+
+---
+
+## 6. Uso y dependencias
+
+**Propósito:** cómo se usan columnas y medidas en el modelo y en el
+informe, y qué depende de qué. Es la base del análisis de impacto antes
+de modificar un objeto.
+
+Fuente: `references.json` (generado por `parse_references.py` +
+`parse_report_references.py`).
+
+### 6.1 Distribución por estado de uso
+
+Tabla que cruza estados de uso con medidas y columnas:
+
+| Estado | Significado |
+| --- | --- |
+| **REPORT** | El objeto se usa directamente en el reporte (visual, filtro, slicer, bookmark, formato condicional, drillthrough, tooltip, mobile layout). |
+| **INDIRECT** | El objeto no aparece directamente en el reporte, pero llega a él a través de otras medidas o columnas que sí tienen uso directo. |
+| **MODEL_ONLY** | El objeto se usa solo dentro del modelo (relaciones, `sortByColumn`, jerarquías, RLS, field parameters, calculation items) pero no tiene consumidores en el reporte. |
+| **UNUSED** | No se encontró ningún consumidor en DAX, en el modelo ni en el reporte. Candidato a eliminación. |
+
+> **Limitación:** otros reportes conectados al mismo modelo semántico no
+son visibles. Un objeto marcado como `UNUSED` puede estar en uso en
+otro reporte.
+
+### 6.2 Métricas de dependencias
+
+Tres KPIs:
+
+| KPI | Descripción |
+| --- | --- |
+| **Longest measure chain** | Profundidad máxima de la cadena de dependencias entre medidas (ej. `Base Sales → Adjusted Sales → YTD Sales` = 3). El tooltip muestra la cadena completa. Cadenas muy largas dificultan el mantenimiento. |
+| **Circular references** | Número de ciclos detectados en el grafo de dependencias. Un ciclo indica una referencia circular entre medidas (error en el modelo). |
+| **Unresolved DAX references** | Referencias en expresiones DAX que no pudieron resolverse a una medida o columna conocida. |
+
+### 6.3 Object explorer
+
+Explorador interactivo que permite filtrar por tipo de objeto (Measures /
+Columns) y por estado de uso.
+
+Columnas del explorer:
+
+| Columna | Descripción |
+| --- | --- |
+| **Object** | Nombre del objeto con formato `[Measure] — Table` o `Table[Column]`. |
+| **Status** | Estado de uso (`REPORT`, `INDIRECT`, `MODEL_ONLY`, `UNUSED`). |
+| **Direct report uses** | Número de consumidores directos en el reporte (visuales, filtros, slicers, etc.). |
+| **Visuals affected** | Total de visuales impactados (directo + transitivo a través de dependencias). |
+| **Pages affected** | Páginas del reporte afectadas. |
+| **Measures affected** | Medidas que dependen transitivamente de este objeto. |
+| **Used as** | Tipos de consumidores con conteo, ej. "Visual field (3), Slicer (1), Page-level filter (2)". |
+
+### 6.4 Detalle de consumidores
+
+Al seleccionar un objeto, se despliega su lista de consumidores:
+
+| Campo | Descripción |
+| --- | --- |
+| **Consumer type** | Tipo de consumidor. Categorías: Measure (DAX), Calculated column (DAX), Relationship key, Sort by column, Hierarchy level, Visual field, Slicer, Visual-level filter, Page-level filter, Report-level filter, Drillthrough filter, Tooltip page filter, Conditional formatting, Bookmark, Mobile layout, entre otros. |
+| **Consumer** | Nombre del consumidor específico (ej. nombre de la medida, nombre del visual). |
+| **DAX context** | Contexto de uso dentro de la expresión DAX: `filter` (argumento de CALCULATE/FILTER), `iterator` (SUMX, AVERAGEX), `USERELATIONSHIP`, `TREATAS`, `aggregation`, etc. |
+| **Page** | Página del reporte donde se consume (si aplica). |
+| **Role** | Rol de seguridad donde se consume (si es un filtro RLS). |
+
+### 6.5 Secciones expandibles
+
+#### Referencias circulares
+Lista de ciclos detectados, con la cadena circular completa. Solo aparece
+si hay ciclos.
+
+#### Limitaciones
+Listado de las limitaciones conocidas del análisis de referencias.
+
+---
+
+## 7. Estructura del modelo
 
 **Propósito:** análisis estructural profundo del modelo TMDL. Muestra
 configuración del modelo, roles de seguridad, jerarquías, grupos de
@@ -137,7 +344,7 @@ estructurales.
 
 Fuente: `model_structure.json` (generado por `parse_model_structure.py`).
 
-### 3.1 KPIs de configuración (fila superior)
+### 7.1 KPIs de configuración (fila superior)
 
 | KPI | Descripción |
 | --- | --- |
@@ -146,7 +353,7 @@ Fuente: `model_structure.json` (generado por `parse_model_structure.py`).
 | **Implicit measures** | `Blocked` / `Allowed`. Si `discourageImplicitMeasures` está activo, los usuarios no pueden arrastrar columnas numéricas para agregar automáticamente (buena práctica). |
 | **Culture** | Configuración regional del modelo (ej. `es-CO`, `en-US`). |
 
-### 3.2 KPIs de configuración (fila inferior)
+### 7.2 KPIs de configuración (fila inferior)
 
 | KPI | Descripción |
 | --- | --- |
@@ -155,7 +362,7 @@ Fuente: `model_structure.json` (generado por `parse_model_structure.py`).
 | **Calculation groups** | Grupos de cálculo que permiten reutilizar lógica de negocio temporal (YTD, QTD, PY). |
 | **Field parameters** | Parámetros de campo que permiten al usuario cambiar dinámicamente qué medida o dimensión se muestra. |
 
-### 3.3 Structural findings
+### 7.3 Hallazgos estructurales
 
 Tabla filtrable de hallazgos estructurales con código `ST-*`. Cada hallazgo
 incluye:
@@ -172,7 +379,7 @@ incluye:
 
 Los filtros permiten acotar por severidad y/o por código de regla.
 
-### 3.4 Secciones expandibles
+### 7.4 Secciones expandibles
 
 #### Auto date/time tables
 Detalle del footprint: cuántas tablas generadas, porcentaje del total de
@@ -210,225 +417,14 @@ está el modelo.
 
 ---
 
-## 4. Relationships
+## 8. Cumplimiento
 
-**Propósito:** vista tabular de todas las relaciones entre tablas del
-modelo semántico.
+**Propósito:** reporte de cumplimiento del modelo a partir del resultado
+de scoring. Es el documento principal para auditoría y gobierno.
 
-Fuente: `relationships.json` (generado por `parse_relationships.py`).
-
-### 4.1 Tabla de relaciones
-
-| Columna | Descripción |
-| --- | --- |
-| **From** | Tabla de origen de la relación (lado "muchos" en M:1). |
-| **Column (from)** | Columna clave en la tabla de origen. |
-| **To** | Tabla de destino (lado "uno" en M:1). |
-| **Column (to)** | Columna clave en la tabla de destino. |
-| **Cardinality** | Tipo de relación: `M:1` (many-to-one), `1:1` (one-to-one), `M:M` (many-to-many). |
-| **Active** | `Yes` si la relación está activa; `No` si es inactiva (requiere `USERELATIONSHIP()` para activarse). |
-
-### 4.2 Nota
-
-El grafo interactivo de relaciones está disponible en la pestaña
-Visualizations, con nodos por tabla y aristas dirigidas en el sentido
-del filtro.
-
----
-
-## 5. Measures
-
-**Propósito:** catálogo completo de medidas DAX del modelo con métricas
-de complejidad, uso y anti-patrones.
-
-Fuente: `measures.json` (generado por `parse_measures.py` + enriquecido
-por `parse_references.py`).
-
-### 5.1 Tabla de medidas
-
-| Columna | Fuente | Descripción |
-| --- | --- | --- |
-| **Measure** | `name` | Nombre de la medida DAX. |
-| **Table** | `table` | Tabla propietaria de la medida. |
-| **Usage status** | `usage_status` | Estado de uso determinado por el análisis de referencias (ver sección [References](#6-references)). Valores: `REPORT`, `INDIRECT`, `MODEL_ONLY`, `UNUSED`. |
-| **Role** | `architectural_role` | Rol arquitectónico en la cadena de dependencias: `FOUNDATION` (base, sin dependencias), `BASE` (pocas dependencias), `INTERMEDIATE` (conecta capas), `LEAF` (terminal, usada en visuales). |
-| **Complexity** | `complexity_score` | Score de complejidad (1–10) calculado por `dax_lexer.py`. Factores: número de funciones, profundidad de anidación, cantidad de referencias, uso de iteradores, variables y patrones avanzados. |
-| **Referenced by** | `dependents_count` | Cuántas otras medidas dependen de esta medida. |
-| **References** | `dependencies` (longitud) | A cuántas otras medidas referencia esta medida en su expresión. |
-| **Visuals affected** | `blast_radius.visuals` | Número de visuales del reporte que se afectarían si esta medida cambia (impacto transitivo). |
-| **Format string** | `has_format` / `has_dynamic_format_string` | `Yes` si tiene `formatString` explícito, `Dynamic` si usa `formatString` dinámico, `No` si no tiene formato (anti-patrón). |
-| **Anti-patterns** | `antipattern_analysis.antipatterns[].code` | Códigos de anti-patrones DAX detectados (ej. `DAX001` = FILTER sobre tabla completa, `DAX005` = `/` en lugar de `DIVIDE`). |
-
-### 5.2 Notas al pie
-
-> "**Usage status** and **Visuals affected** are explained in the
-> References tab. The interactive measure reference network is
-> available in the Visualizations tab."
-
----
-
-## 6. References
-
-**Propósito:** análisis completo de referencias de columnas y medidas
-a lo largo de todo el modelo y el reporte. Es la pestaña más rica del
-analizador y la base del análisis de impacto.
-
-Fuente: `references.json` (generado por `parse_references.py` +
-`parse_report_references.py`).
-
-### 6.1 Distribución por estado de uso
-
-Tabla que cruza estados de uso con medidas y columnas:
-
-| Estado | Significado |
-| --- | --- |
-| **REPORT** | El objeto se usa directamente en el reporte (visual, filtro, slicer, bookmark, formato condicional, drillthrough, tooltip, mobile layout). |
-| **INDIRECT** | El objeto no aparece directamente en el reporte, pero llega a él a través de otras medidas o columnas que sí tienen uso directo. |
-| **MODEL_ONLY** | El objeto se usa solo dentro del modelo (relaciones, `sortByColumn`, jerarquías, RLS, field parameters, calculation items) pero no tiene consumidores en el reporte. |
-| **UNUSED** | No se encontró ningún consumidor en DAX, en el modelo ni en el reporte. Candidato a eliminación. |
-
-> **Limitación:** otros reportes conectados al mismo modelo semántico no
-son visibles. Un objeto marcado como `UNUSED` puede estar en uso en
-otro reporte.
-
-### 6.2 Métricas del grafo
-
-Cuatro KPIs:
-
-| KPI | Descripción |
-| --- | --- |
-| **Longest measure chain** | Profundidad máxima de la cadena de dependencias entre medidas (ej. `Base Sales → Adjusted Sales → YTD Sales` = 3). El tooltip muestra la cadena completa. Cadenas muy largas dificultan el mantenimiento. |
-| **Circular references** | Número de ciclos detectados en el grafo de dependencias. Un ciclo indica una referencia circular entre medidas (error en el modelo). |
-| **Report fields missing in model** | Campos referenciados por el reporte (visuals, filtros, bookmarks) que no existen en el modelo semántico. Indica renombramientos o eliminaciones que no se propagaron al reporte. |
-| **Unresolved DAX references** | Referencias en expresiones DAX que no pudieron resolverse a una medida o columna conocida. |
-
-### 6.3 Object explorer
-
-Explorador interactivo que permite filtrar por tipo de objeto (Measures /
-Columns) y por estado de uso.
-
-Columnas del explorer:
-
-| Columna | Descripción |
-| --- | --- |
-| **Object** | Nombre del objeto con formato `[Measure] — Table` o `Table[Column]`. |
-| **Status** | Estado de uso (`REPORT`, `INDIRECT`, `MODEL_ONLY`, `UNUSED`). |
-| **Direct report uses** | Número de consumidores directos en el reporte (visuales, filtros, slicers, etc.). |
-| **Visuals affected** | Total de visuales impactados (directo + transitivo a través de dependencias). |
-| **Pages affected** | Páginas del reporte afectadas. |
-| **Measures affected** | Medidas que dependen transitivamente de este objeto. |
-| **Used as** | Tipos de consumidores con conteo, ej. "Visual field (3), Slicer (1), Page-level filter (2)". |
-
-### 6.4 Detalle de consumidores
-
-Al seleccionar un objeto, se despliega su lista de consumidores:
-
-| Campo | Descripción |
-| --- | --- |
-| **Consumer type** | Tipo de consumidor. Categorías: Measure (DAX), Calculated column (DAX), Relationship key, Sort by column, Hierarchy level, Visual field, Slicer, Visual-level filter, Page-level filter, Report-level filter, Drillthrough filter, Tooltip page filter, Conditional formatting, Bookmark, Mobile layout, entre otros. |
-| **Consumer** | Nombre del consumidor específico (ej. nombre de la medida, nombre del visual). |
-| **DAX context** | Contexto de uso dentro de la expresión DAX: `filter` (argumento de CALCULATE/FILTER), `iterator` (SUMX, AVERAGEX), `USERELATIONSHIP`, `TREATAS`, `aggregation`, etc. |
-| **Page** | Página del reporte donde se consume (si aplica). |
-| **Role** | Rol de seguridad donde se consume (si es un filtro RLS). |
-
-### 6.5 Secciones expandibles
-
-#### DAX anti-patterns
-Dos tablas:
-1. **Catálogo resumido:** código, nombre del patrón, severidad, cantidad
-   de objetos afectados y fix recomendado.
-2. **Detalle por hallazgo:** código, severidad, tipo de objeto
-   (medida/columna calculada), objeto afectado y detalle específico.
-
-Códigos de anti-patrones reconocidos (DAX001–DAX010):
-
-| Código | Patrón |
-| --- | --- |
-| DAX001 | `FILTER()` sobre tabla completa (usar filtro de columna). |
-| DAX002 | `IFERROR` / `ISERROR` (ocultan errores). |
-| DAX003 | Iteradores anidados (SUMX dentro de SUMX). |
-| DAX004 | `COUNTROWS(VALUES())` en lugar de `DISTINCTCOUNT`. |
-| DAX005 | División con `/` en lugar de `DIVIDE()`. |
-| DAX006 | `SUMX(FILTER(...))` (uso innecesario de iterador + filtro). |
-| DAX007 | Medida sin `formatString`. |
-| DAX008 | `ALL` potencialmente innecesario. |
-| DAX009 | Columna calculada que podría ser medida. |
-| DAX010 | Columna calculada que podría hacerse en Power Query. |
-
-#### Calculated column review
-Revisión de columnas calculadas con recomendaciones para migrar a medidas
-o a Power Query cuando sea apropiado.
-
-#### Duplicate measures
-Grupos de medidas con lógica duplicada, clasificados en:
-- **Identical logic:** misma expresión exacta tras normalizar
-  comentarios, espacios y nombres de variables.
-- **Same structure, different literals:** misma estructura DAX pero con
-  literales distintos (números, strings). Candidatas a parametrización.
-
-#### Bridge measures
-Medidas "puente" por las que pasan muchas cadenas de dependencia.
-Cambiar una medida puente tiene alto impacto (alto blast radius).
-Muestra dependencias entrantes y salientes.
-
-Si hay ciclos, se listan debajo con la cadena circular completa.
-
-#### Report fields missing from the model
-Campos que el reporte referencia pero que no existen en el modelo
-semántico. Para cada campo: nombre, ocurrencias, tipo de uso (visual
-field, slicer, filtro), páginas afectadas y bookmarks asociados.
-
-#### Limitations
-Listado de las limitaciones conocidas del análisis de referencias.
-
----
-
-## 7. Visualizations
-
-**Propósito:** galería de gráficas generadas a partir de los JSON
-intermedios. Cada gráfica que tiene versión HTML ofrece dos sub-tabs:
-"Interactive" (grafo vis-network navegable) y "Static" (imagen PNG).
-
-Fuente: archivos en `graphs/`.
-
-### 7.1 Gráficas disponibles
-
-| Gráfica | Archivo(s) | Descripción |
-| --- | --- | --- |
-| **Relationship graph** | `relationship_graph.png` + `.html` | Topología del modelo: nodos = tablas (coloreadas por rol), aristas = relaciones dirigidas en el sentido del filtro. Resalta relaciones bidireccionales, M:M e inactivas con estilo diferenciado. |
-| **Measure reference network** | `measure_dependency.png` + `.html` | Red de dependencias entre medidas. Tamaño del nodo = veces que la medida es referenciada por otras. Grosor de arista = ocurrencias de la referencia. |
-| **Complexity & performance profile** | `complexity_heatmap.png` | Heatmap de complejidad por tabla: perfil de riesgo con percentiles dentro del modelo, considerando medidas, columnas calculadas, relaciones y uso de columnas. |
-| **Schema distribution** | `schema_distribution.png` | Distribución de tablas y columnas por rol inferido (Fact, Dimension, Bridge…) con nivel de confianza de clasificación. |
-| **Column data types** | `datatype_distribution.png` | Mezcla de tipos de datos (Text, Whole number, Decimal, Date/time, Boolean, Binary) del modelo completo y de las tablas más anchas. |
-
-### 7.2 Grafos interactivos (HTML)
-
-Características comunes de los grafos HTML:
-- **Zoom y pan** con rueda del mouse o botones.
-- **Búsqueda** de nodo por nombre con autocompletado.
-- **Highlight de vecinos** al seleccionar un nodo.
-- **Panel de detalle** lateral con metadatos del nodo y lista de
-  conexiones entrantes/salientes.
-- **Filtro por leyenda** (clic en un grupo para ocultarlo/mostrarlo).
-- **Exportación a PNG** desde el botón "Export PNG".
-- **Funcionan offline** (vis-network embebido).
-
-### 7.3 Errores de visualización
-
-Si alguna gráfica falla (dependencia faltante, datos insuficientes), el
-error se muestra como caption al final. Las visualizaciones fallidas no
-bloquean el resto del análisis.
-
----
-
-## 8. Compliance
-
-**Propósito:** reporte de cumplimiento generado como Markdown a partir
-del resultado de scoring. Es el documento principal para auditoría y
-gobierno.
-
-Fuente: `compliance_report.md` (generado por
-`ComplianceReportGenerator`).
+Fuente: `compliance_report.md` (generado por `ComplianceReportGenerator`).
+Si el archivo no existe, la sección muestra la puntuación y el grado con un
+listado simple de issues.
 
 ### 8.1 Estructura del reporte
 
@@ -508,21 +504,23 @@ DIMENSIONAL=85, FLAT=70, DISCONNECTED=60.
 | Dynamic RLS implemented | Bonus (+10) | RLS dinámico con `USERPRINCIPALNAME()`. |
 | Consistent naming | Bonus (+8) | Todas las tablas siguen convención de nombres. |
 
-### 8.3 Fallback
-
-Si `compliance_report.md` no existe, la pestaña muestra el score y grade
-en línea con un listado simple de issues.
-
 ---
 
-## 9. Documentation
+## 9. Documentación
 
-**Propósito:** documentación técnica generada automáticamente del modelo.
-Ofrece dos documentos seleccionables vía radio button.
+**Propósito:** documentación del modelo lista para descargar, copiar o
+pegar en Confluence. Se genera en Markdown y ofrece tres documentos,
+seleccionables con un radio button.
 
-Fuente: generadores en `report/`.
+Fuente: `executive_report.build_markdown()` y los generadores de `report/`.
 
-### 9.1 Technical Summary
+### 9.1 Resumen ejecutivo
+
+Documento breve con la puntuación, la nota y el estado por área (Modelo,
+Cálculos (DAX), Informe, Gobierno) con sus semáforos, y los indicadores clave. No
+incluye acciones ni prioridades: es una fotografía del estado del modelo.
+
+### 9.2 Documentación técnica
 
 Generado por `TechnicalDocumentationGenerator`. Documento ejecutivo
 conciso (5–15 páginas). Incluye:
@@ -534,85 +532,72 @@ conciso (5–15 páginas). Incluye:
 - Composición de tablas: nombre, tipo, columnas, medidas, descripción.
 - Relaciones: tabla origen, columna, tabla destino, columna,
   cardinalidad.
-- Páginas del reporte con conteo de visualizaciones.
+- Medidas no usadas y páginas del reporte con conteo de visuales.
 
-Formato limpio para copiar/pegar, sin gráficas.
+Formato limpio para copiar/pegar.
 
-### 9.2 Extended Analysis
+### 9.3 Documentación extendida
 
 Generado por `ExtendedDocumentationGenerator`. Análisis profundo
 (20–50 páginas). Incluye todo lo del resumen técnico más:
 
 - Tabla de contenidos.
-- Representaciones visuales embebidas (5 gráficas PNG).
 - Clasificación detallada de cada tabla con razonamiento heurístico
   y nivel de confianza.
 - Análisis de medidas con complejidad y snippet DAX.
 - Detalle de columnas por tabla (nombre, tipo, calculada, clave).
-- Calidad del modelo: score del esquema, tipo de esquema, tablas
-  huérfanas.
+- Uso de columnas en el modelo y en el informe.
+- Calidad de datos del modelo.
 
 Dirigido a analistas de datos, modeladores y arquitectos.
 
-### 9.3 Errores de documentación
+### 9.4 Descarga y copia
 
-Si algún generador falla, el error se muestra como caption al final
-sin bloquear el otro documento.
+- **⬇️ Descargar en Markdown:** guarda el documento seleccionado como `.md`.
+- **📋 Texto en Markdown:** bloque con el código fuente del documento y
+  botón de copia en la esquina superior derecha.
+- **👀 Vista previa:** renderiza el documento tal como se verá.
+
+### 9.5 Errores de documentación
+
+Si algún generador falla, el error se muestra como aviso al inicio de la
+sección sin bloquear los demás documentos.
 
 ---
 
-## Apéndice A: Flujo de datos entre pestañas
+## Apéndice: Flujo de la vista previa
 
 ```text
-ZIP upload
+Proyecto (.pbip / .zip)
   │
   ▼
-parsers/
-  ├─ relationships.json ──────────────────► Relationships tab
-  ├─ pages.json ──────────────────────────► (alimenta References, Scoring)
-  ├─ measures.json ───────────────────────► Measures tab
-  ├─ tables.json ─────────────────────────► Tables tab
-  ├─ references.json ─────────────────────► References tab
-  ├─ column_usage.json ───────────────────► (alimenta Model Structure)
-  ├─ model_structure.json ────────────────► Model Structure tab
-  ├─ datasources.json ────────────────────► (alimenta Documentation)
-  ├─ classifications.json ────────────────► (alimenta Tables, Scoring)
-  └─ unused_measures.json ────────────────► (alimenta Compliance)
+parsers/                 tablas, relaciones, medidas, páginas, referencias,
+  │                      estructura del modelo, Power Query, almacenamiento,
+  │                      linaje, validación
+  ▼
+enrichment/              clasificación de tablas (reglas + IA opcional)
   │
   ▼
-scoring/
-  └─ scoring_result.json ─────────────────► Summary + Compliance tabs
+scoring/                 puntuación, nota y dimensiones
   │
   ▼
-report/
-  ├─ TECHNICAL_DOCUMENTATION.md ──────────► Documentation tab
-  ├─ powerbi_analysis_<timestamp>.md ─────► Documentation tab
-  └─ compliance_report.md ────────────────► Compliance tab
+insights/                indicadores clave y resumen ejecutivo (Markdown)
   │
   ▼
-visualizers/
-  ├─ relationship_graph.png/.html ────────► Visualizations tab
-  ├─ measure_dependency.png/.html ────────► Visualizations tab
-  ├─ complexity_heatmap.png ──────────────► Visualizations tab
-  ├─ schema_distribution.png ─────────────► Visualizations tab
-  └─ datatype_distribution.png ───────────► Visualizations tab
+report/                  documentación técnica, extendida y compliance_report.md
+  │
+  ▼
+Vista previa (app.py)
+  1. Resumen                 ← scoring, indicadores, validación
+  2. Origen de los datos     ← linaje, Power Query, almacenamiento
+  3. Tablas                  ← tables, classifications, references
+  4. Relaciones              ← relationships
+  5. Medidas                 ← measures
+  6. Uso y dependencias      ← references
+  7. Estructura del modelo   ← model_structure
+  8. Cumplimiento            ← compliance_report.md
+  9. Documentación           ← executive report, técnica, extendida
 ```
-
-## Apéndice B: Descarga ZIP
-
-El botón de descarga genera un ZIP por proyecto con la estructura:
-
-```text
-ProjectName_analysis.zip
-└── ProjectName/
-    ├── data/          (11 archivos JSON)
-    ├── reports/       (3 documentos Markdown)
-    └── graphs/        (5 PNG + 2 HTML interactivos)
-```
-
-Algunos archivos pueden no generarse si el proyecto no contiene el
-insumo correspondiente o si una dependencia de visualización no está
-disponible.
 
 ---
 

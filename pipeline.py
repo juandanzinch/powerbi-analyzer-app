@@ -5,8 +5,8 @@ Shared project-discovery and analysis-pipeline logic.
 This module is the single source of truth for:
 - Locating a Power BI semantic model inside an arbitrary folder layout.
 - Discovering one or more projects inside a source directory.
-- Running the full parse → validate → score → document → visualize
-  pipeline for a single project.
+- Running the full parse → validate → score → document pipeline for a
+  single project.
 
 Both the CLI entry point (``main.py``) and the Streamlit app (``app.py``)
 import from here instead of maintaining their own copies.
@@ -45,16 +45,6 @@ from scoring.engine import ScoringEngine
 from report.technical_documentation_generator import TechnicalDocumentationGenerator
 from report.extended_documentation_generator import ExtendedDocumentationGenerator
 from report.compliance_report_generator import ComplianceReportGenerator
-
-try:
-    from visualizers.relationship_graph import create_relationship_graph
-    from visualizers.measure_dependency import create_measure_dependency_dag
-    from visualizers.complexity_heatmap import create_complexity_heatmap
-    from visualizers.schema_distribution import create_schema_distribution
-    from visualizers.datatype_distribution import create_datatype_distribution
-    VISUALIZERS_AVAILABLE = True
-except ImportError:
-    VISUALIZERS_AVAILABLE = False
 
 # Resolve project root so that intra-package imports work regardless of cwd
 PROJECT_ROOT = Path(__file__).resolve().parent
@@ -177,12 +167,10 @@ def run_pipeline(
     output_dir = output_base / project_name
     data_dir = output_dir / "data"
     reports_dir = output_dir / "reports"
-    graphs_dir = output_dir / "graphs"
     data_dir.mkdir(parents=True, exist_ok=True)
     reports_dir.mkdir(exist_ok=True)
-    graphs_dir.mkdir(exist_ok=True)
 
-    total_steps = 15
+    total_steps = 14
     step = 0
 
     def _advance(msg: str):
@@ -248,7 +236,7 @@ def run_pipeline(
         try:
             analysis = enrich_classifications(analysis, tables, relationships)
             enrichment = analysis.get("enrichment", enrichment)
-            # Re-save so downstream scoring, docs and visualizers use the result
+            # Re-save so downstream scoring and docs use the result
             with open(classifications_path, "w", encoding="utf-8") as f:
                 json.dump(analysis, f, indent=2, ensure_ascii=False)
         except Exception as exc:  # never break the pipeline because of the LLM
@@ -311,40 +299,6 @@ def run_pipeline(
         except Exception as exc:
             doc_errors.append(f"Compliance report failed: {exc}")
 
-    # --- STEP 4: Visualizations -------------------------------------------
-    _advance("Generando gráficos...")
-    graph_files: Dict[str, str] = {}
-    viz_errors: list[str] = []
-    if VISUALIZERS_AVAILABLE:
-        t_json = str(data_dir / "tables.json")
-        r_json = str(data_dir / "relationships.json")
-        m_json = str(data_dir / "measures.json")
-        c_json = str(data_dir / "classifications.json")
-        u_json = str(data_dir / "column_usage.json")
-
-        viz_tasks = [
-            ("relationship_graph", lambda: create_relationship_graph(
-                t_json, r_json, str(graphs_dir / "relationship_graph.png"),
-                str(graphs_dir / "relationship_graph.html"), classifications_json=c_json)),
-            ("measure_dependency", lambda: create_measure_dependency_dag(
-                m_json, str(graphs_dir / "measure_dependency.png"), str(graphs_dir / "measure_dependency.html"))),
-            ("complexity_heatmap", lambda: create_complexity_heatmap(
-                t_json, m_json, c_json, str(graphs_dir / "complexity_heatmap.png"),
-                relationships_json=r_json, column_usage_json=u_json)),
-            ("schema_distribution", lambda: create_schema_distribution(
-                c_json, str(graphs_dir / "schema_distribution.png"), tables_json=t_json)),
-            ("datatype_distribution", lambda: create_datatype_distribution(
-                t_json, str(graphs_dir / "datatype_distribution.png"))),
-        ]
-        for name, fn in viz_tasks:
-            try:
-                fn()
-                png = graphs_dir / f"{name}.png"
-                if png.exists():
-                    graph_files[name] = str(png)
-            except Exception as exc:
-                viz_errors.append(f"{name} failed: {exc}")
-
     # --- Collect result ---------------------------------------------------
     return {
         "validation": validation,
@@ -352,7 +306,6 @@ def run_pipeline(
         "output_dir": output_dir,
         "data_dir": data_dir,
         "reports_dir": reports_dir,
-        "graphs_dir": graphs_dir,
         "tables": tables,
         "relationships": relationships,
         "measures": measures,
@@ -369,6 +322,4 @@ def run_pipeline(
         "tech_md": tech_md,
         "ext_md": ext_md,
         "doc_errors": doc_errors,
-        "graph_files": graph_files,
-        "viz_errors": viz_errors,
     }

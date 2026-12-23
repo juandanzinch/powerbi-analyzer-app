@@ -1,28 +1,27 @@
-# Power BI Project Analyzer - Databricks App
+# Power BI Documentation Generator
 
-Aplicacion web para analizar proyectos de Power BI en formato `.pbip` y
-`.SemanticModel`. La aplicacion se ejecuta como una Databricks App basada en
-Streamlit: el usuario carga un ZIP, el sistema analiza uno o varios proyectos,
-visualiza los resultados y descarga un paquete con los artefactos generados.
+Aplicacion para documentar automaticamente modelos semanticos de Power BI en
+formato `.pbip` y `.SemanticModel`. Analiza las definiciones TMDL y entrega una
+vista previa detallada del modelo (origen de datos, tablas, relaciones, medidas,
+uso, estructura y cumplimiento) junto con documentacion descargable en Markdown.
 
-El analisis es temporal. Los archivos se escriben en un directorio temporal de
-la instancia, no se persisten en un lakehouse ni en una base de datos, y se
-eliminan al iniciar un nuevo analisis o al terminar la sesion.
+El analisis es temporal. Los archivos se escriben en un directorio temporal, no
+se persisten en un lakehouse ni en una base de datos, y se eliminan al iniciar un
+nuevo analisis o al terminar la sesion.
 
 ## Capacidades
 
-- Descubrimiento de uno o varios proyectos dentro de un ZIP.
 - Lectura de modelos semanticos TMDL desde `.SemanticModel/definition/`.
-- Extraccion de tablas, columnas, medidas DAX, relaciones, paginas, visuales,
-  fuentes de datos y uso de columnas.
+- Vista previa en una sola pagina con: resumen y puntuacion, origen de los datos
+  (parametros, Power Query y almacenamiento), tablas, relaciones, medidas, uso y
+  dependencias, estructura del modelo, cumplimiento y documentacion.
 - Validacion posterior al parseo para detectar resultados incompletos antes de
   confiar en el score.
 - Scoring del modelo en cuatro dimensiones: modelo, DAX, diseno del reporte y
   gobernanza.
-- Generacion de documentacion tecnica, analisis extendido y reporte de
-  cumplimiento.
-- Generacion de graficas PNG y un grafo HTML interactivo de relaciones.
-- Descarga de todos los resultados de cada proyecto como ZIP.
+- Documentacion en Markdown: resumen ejecutivo, documentacion tecnica y
+  documentacion extendida, con descarga y bloque de texto para copiar (por
+  ejemplo, a Confluence).
 - Procesamiento de archivos grandes mediante escritura por bloques y extraccion
   selectiva de los archivos relevantes.
 
@@ -40,17 +39,14 @@ Streamlit (app.py)
 Descubrimiento de proyectos
   |
   v
-Pipeline por proyecto
+Pipeline por proyecto (pipeline.py)
   |-- parsers/
   |-- parsers/validation.py
   |-- scoring/
-  |-- report/
-  `-- visualizers/
+  `-- report/
   |
   v
-Resultados temporales: data/ reports/ graphs/
-  |
-  `-- ZIP descargable
+Vista previa en la App + documentos Markdown descargables
 ```
 
 ## Inicio rapido local
@@ -212,133 +208,103 @@ issues, penalizaciones, bonos, recomendaciones y metadata de auditoria.
 
 Los generadores de `report/` crean:
 
-- `TECHNICAL_DOCUMENTATION.md`: resumen tecnico.
-- `powerbi_analysis_<timestamp>.md`: analisis extendido con detalle del modelo.
-- `compliance_report.md`: score, severidades y recomendaciones.
+- `TECHNICAL_DOCUMENTATION.md`: documentacion tecnica del modelo.
+- `powerbi_analysis_<timestamp>.md`: documentacion extendida con detalle del modelo.
+- `compliance_report.md`: score, severidades, issues y recomendaciones por issue.
 
-### 5. Visualizacion
-
-Los builders de `visualizers/` generan:
-
-- `relationship_graph.png` y `relationship_graph.html`: tablas por rol, flechas en
-  el sentido del filtro y resaltado de relaciones bidireccionales, M:M e inactivas;
-- `measure_dependency.png` y `measure_dependency.html`: red de referencias entre
-  medidas (tamano del nodo = veces referenciada, grosor de arista = ocurrencias);
-- `complexity_heatmap.png`: perfil de complejidad y performance por tabla
-  (percentiles dentro del modelo + indice de riesgo);
-- `schema_distribution.png`: tablas, columnas y confianza de clasificacion por rol;
-- `datatype_distribution.png`: mezcla de tipos de datos del modelo y de las tablas mas anchas.
-
-Los HTML son interactivos (zoom, busqueda, seleccion de nodos con resaltado de
-vecinos, filtro por leyenda y exportacion a PNG) y funcionan sin conexion.
-Las graficas estaticas se muestran en **Visualizations**; los grafos
-interactivos se incrustan en **Relationships** y **Measures**.
+El resumen ejecutivo se genera en Markdown desde `insights/executive_report.py`
+(`build_markdown`): puntuacion, veredicto, estado por area e indicadores clave.
+No contiene acciones ni priorizaciones.
 
 ## Resultados descargables
 
-Por cada proyecto, el ZIP generado contiene:
+Cada documento se descarga desde la vista previa en Markdown. Tambien se puede
+copiar el texto con el bloque de codigo de la vista previa.
+
+La CLI escribe el mismo contenido en disco:
 
 ```text
-ProjectName_analysis.zip
-`-- ProjectName/
-    |-- data/
-    |   |-- tables.json
-    |   |-- relationships.json
-    |   |-- measures.json
-    |   |-- pages.json
-    |   |-- datasources.json
-    |   |-- power_query.json
-    |   |-- storage.json
-    |   |-- lineage.json
-    |   |-- classifications.json
-    |   |-- column_usage.json
-    |   |-- references.json
-    |   |-- model_structure.json
-    |   |-- unused_measures.json
-    |   `-- scoring_result.json
-    |-- reports/
-    |   |-- TECHNICAL_DOCUMENTATION.md
-    |   |-- powerbi_analysis_<timestamp>.md
-    |   `-- compliance_report.md
-    `-- graphs/
-        |-- relationship_graph.png
-        |-- relationship_graph.html
-        |-- measure_dependency.png
-        |-- measure_dependency.html
-        |-- complexity_heatmap.png
-        |-- schema_distribution.png
-        `-- datatype_distribution.png
+reports/<ProjectName>/
+|-- compliance_report.md
+|-- TECHNICAL_DOCUMENTATION.md
+`-- powerbi_analysis_<timestamp>.md
+
+data/<ProjectName>/
+|-- tables.json
+|-- relationships.json
+|-- measures.json
+|-- pages.json
+|-- datasources.json
+|-- power_query.json
+|-- storage.json
+|-- lineage.json
+|-- classifications.json
+|-- column_usage.json
+|-- references.json
+|-- model_structure.json
+|-- unused_measures.json
+`-- scoring_result.json
 ```
 
 Algunos archivos pueden no generarse si el proyecto no contiene el insumo
-correspondiente o si una dependencia opcional de visualizacion no esta
-disponible.
+correspondiente.
 
-## Interfaz de usuario
+## Vista previa de la App
 
-`app.py` presenta:
+`app.py` muestra todo el analisis en una sola pagina, en este orden:
 
-- **Summary**: estadisticas generales, score y advertencias de validacion.
-- **Tables**: clasificacion, confianza, columnas y medidas por tabla.
-- **Relationships**: relaciones y grafo interactivo.
-- **Measures**: medidas, tabla propietaria, complejidad y lineas.
-- **Visualizations**: imagenes generadas.
-- **Compliance**: reporte de cumplimiento e issues.
-- **Documentation**: resumen tecnico y analisis extendido.
+- **Resumen**: puntuacion, grado, conteo de issues por severidad, puntuacion por
+  dimension e indicadores clave.
+- **Origen de los datos**: parametros, objetos de origen y su impacto en el
+  informe, Power Query y almacenamiento.
+- **Tablas**: clasificacion, columnas y tablas con su origen.
+- **Relaciones**: cardinalidad, direccion de filtro, actividad y filtros.
+- **Medidas**: expresiones, complejidad, dependencias y tabla propietaria.
+- **Uso y dependencias**: estado de uso de columnas y medidas y explorador de objetos.
+- **Estructura del modelo**: configuracion, roles RLS/OLS, jerarquias, calculation
+  groups, perspectivas, traducciones y hallazgos estructurales.
+- **Cumplimiento**: reporte de cumplimiento con descarga en Markdown.
+- **Documentacion**: resumen ejecutivo, documentacion tecnica y extendida, con
+  descarga y bloque de texto para copiar.
 
-## Modo CLI heredado
+## Modo CLI
 
-`main.py` mantiene un flujo local sin interfaz web para automatizacion o
-compatibilidad:
+`main.py` ejecuta el mismo pipeline sin interfaz web:
 
 ```bash
 python main.py path\to\MyProject.SemanticModel
 python main.py path\to\folder\with\projects
 ```
 
-Este modo escribe `reports/<ProjectName>/` en el directorio actual. La App de
-Databricks usa su propio pipeline en `app.py`, agrega carga ZIP, validacion de
-seguridad, validacion de parseo, UI y descarga.
-
-## Scripts de enriquecimiento opcional
-
-`scripts/ollama_client.py` y `scripts/ollama_generator.py` son utilidades
-separadas para enriquecer analisis existentes mediante un servidor Ollama
-local. Calculan metricas EDA, DAX, rendimiento y calidad, y pueden generar
-documentacion con un modelo local. No son parte del flujo automatico de la UI.
-
-Requieren un servidor Ollama accesible y datos previamente generados:
-
-```bash
-ollama serve
-python scripts/ollama_generator.py
-```
+Escribe `data/<ProjectName>/` y `reports/<ProjectName>/` en el directorio actual.
 
 ## Dependencias principales
 
 Las versiones y la lista completa estan en `requirements.txt`:
 
 - Streamlit para la App.
-- pandas y python-dateutil para procesamiento auxiliar.
-- matplotlib, seaborn, networkx, scipy y pyvis para graficas.
-- markdown para renderizado.
+- networkx para el analisis de referencias y linaje.
 - PyYAML para las reglas de scoring.
+- databricks-sdk para el enriquecimiento con IA (clasificacion de tablas con
+  Foundation Model en Databricks, `enrichment/llm_classifier.py`).
+
 
 ## Estructura del repositorio
 
 ```text
-databricks/
-|-- app.py                  # Entrada principal de la Databricks App
-|-- main.py                 # Orquestador CLI/local heredado
+./
+|-- app.py                  # Vista previa Streamlit y descargas Markdown
+|-- main.py                 # Entrada CLI
+|-- pipeline.py             # Pipeline compartido por la App y la CLI
 |-- app.yaml                # Comando y parametros de Streamlit
 |-- databricks.yml          # Declarative Automation Bundle
 |-- requirements.txt
 |-- pyproject.toml
 |-- parsers/                # TMDL, reporte, fuentes y validacion
 |-- scoring/                # Motor, dimensiones y reglas YAML
+|-- insights/               # Indicadores y resumen ejecutivo (Markdown)
 |-- report/                 # Generadores Markdown
-|-- visualizers/            # Graficas PNG y HTML
-`-- scripts/                # Integracion Ollama opcional
+`-- enrichment/             # Clasificacion de tablas con IA (opcional)
 ```
 
 ## Solucion de problemas
@@ -351,6 +317,7 @@ databricks/
   conservarse dentro del ZIP para analizar el diseno del reporte.
 - **El score no aparece**: valida que `scoring/rules.yaml` este presente y que
   se hayan generado los JSON de entrada.
-- **No aparecen graficas**: instala las dependencias de visualizacion de
-  `requirements.txt` y revisa que el proceso de importacion no haya fallado.
+- **La vista previa no muestra una seccion**: revisa la advertencia de
+  validacion y los errores de documentacion en la pagina; un fallo de scoring o
+  de un generador no detiene el analisis.
 

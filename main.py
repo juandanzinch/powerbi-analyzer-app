@@ -17,7 +17,6 @@ import argparse
 from pathlib import Path
 
 from pipeline import (
-    VISUALIZERS_AVAILABLE,
     clean_project_name,
     get_pbip_projects,
     run_pipeline,
@@ -62,8 +61,6 @@ def _print_project_summary(result: dict) -> None:
         print(f"     [WARN] {result['scoring_error']}")
 
     for err in result.get("doc_errors", []):
-        print(f"     [WARN] {err}")
-    for err in result.get("viz_errors", []):
         print(f"     [WARN] {err}")
 
     print(f"     Output:        {result['output_dir']}")
@@ -158,13 +155,6 @@ def main() -> None:
         print("     |-- compliance_report.md")
         print("     |-- TECHNICAL_DOCUMENTATION.md")
         print("     `-- powerbi_analysis_*.md\n")
-        if VISUALIZERS_AVAILABLE:
-            print("  [DIR] graphs/")
-            print("     |-- relationship_graph.png + .html")
-            print("     |-- measure_dependency.png + .html")
-            print("     |-- complexity_heatmap.png")
-            print("     |-- schema_distribution.png")
-            print("     `-- datatype_distribution.png")
     print("=" * 80)
 
 

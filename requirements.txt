@@ -4,13 +4,8 @@
 # >=1.52: st.iframe and width="stretch" on every element (no deprecated use_container_width)
 streamlit>=1.52.0
 
-# Visualization
-matplotlib>=3.7.0
-seaborn>=0.12.0
+# Lineage and reference graphs (structural analysis, no visualization)
 networkx>=3.1
-# networkx spring_layout needs scipy for large graphs (> 500 nodes)
-scipy>=1.10
-pyvis>=0.3.0
 
 # Scoring rules
 pyyaml>=6.0

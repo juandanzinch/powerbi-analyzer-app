@@ -30,10 +30,6 @@ class DocPaths:
     def reports_dir(self) -> Path:
         return self.output_dir / "reports"
 
-    @property
-    def graphs_dir(self) -> Path:
-        return self.output_dir / "graphs"
-
 
 class BaseDocumentationGenerator:
     """
